@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Private Portfolio</title>
+<style>
+  :root{
+    --bg:#f5f3ee; --panel:#ffffff; --ink:#1d2433; --muted:#6b7280; --line:#e4e0d6;
+    --accent:#2f5d8a; --accent-ink:#ffffff; --danger:#b42318; --warn-bg:#fff6dd; --warn-line:#e9c46a;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  button,input,select{font:inherit}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
+  .btn:hover{border-color:#c9c3b5}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn.danger{color:var(--danger);border-color:#f0c4bf}
+  .btn.small{padding:4px 9px;font-size:13px}
+  input[type=text],input[type=password],input[type=url],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
+
+  /* Login */
+  #login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .login-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:360px}
+  .login-card h1{font-size:20px;margin:0 0 4px}
+  .login-card p{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .err{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}
+
+  /* App */
+  header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+  header h1{font-size:17px;margin:0;flex:1}
+  .who{font-size:13px;color:var(--muted)}
+  .role{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:99px;background:#e8eef5;color:var(--accent);margin-left:4px}
+  .layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 53px)}
+  nav{border-right:1px solid var(--line);padding:14px 10px;background:#faf8f4}
+  nav .chap{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  nav .chap:hover{background:#efebe2}
+  nav .chap.active{background:var(--accent);color:#fff}
+  nav .count{font-size:12px;opacity:.7}
+  nav .navfoot{margin-top:12px;padding:0 4px;display:flex;flex-direction:column;gap:6px}
+  main{padding:22px 26px;max-width:1200px}
+  .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .titlebar h2{margin:0;font-size:22px;flex:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .card .head{padding:11px 14px;display:flex;align-items:center;gap:8px}
+  .card .head h3{margin:0;font-size:16px;flex:1}
+  .card .head a{font-size:12px;color:var(--accent);text-decoration:none}
+  .video{position:relative;aspect-ratio:16/9;background:#111;cursor:pointer}
+  .video img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92}
+  .video .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+  .video .play span{width:62px;height:44px;border-radius:12px;background:rgba(200,0,0,.9);display:flex;align-items:center;justify-content:center}
+  .video .play span:after{content:"";border-left:16px solid #fff;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}
+  .video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .empty{aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:#f1eee7;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+  .card .foot{padding:9px 14px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);align-items:center}
+  .card .foot .src a{color:var(--accent)}
+  .card .foot .src{font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .banner{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+  .banner span{flex:1}
+  .hidden{display:none!important}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(20,24,33,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+  .modal{background:var(--panel);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:20px 22px}
+  .modal h3{margin:0 0 6px}
+  .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .seg{display:flex;gap:6px;margin-top:6px}
+  .seg button{flex:1}
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  table.list{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+  table.list td{padding:7px 4px;border-bottom:1px solid var(--line)}
+  table.list td:last-child{text-align:right;white-space:nowrap}
+
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr}
+    nav{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:4px;padding:8px}
+    nav .chap{white-space:nowrap;width:auto}
+    nav .count{display:none}
+    nav .navfoot{flex-direction:row;margin:0}
+    main{padding:16px}
+  }
+</style>
+<style>
+  .lock{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
+  .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#fdecea;color:var(--danger);margin-left:4px}
+  .busy{opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login">
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <h1 id="loginTitle">Private Portfolio</h1>
+    <p>Sign in to continue.</p>
+    <label for="u">Username</label>
+    <input type="text" id="u" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input type="password" id="p" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <button class="btn primary" style="width:100%;margin-top:6px" type="submit" id="loginBtn">Sign in</button>
+    <div class="lock">🔒 Content is encrypted and unlocks only after sign-in.</div>
+  </form>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <header>
+    <h1 id="siteTitle"></h1>
+    <span class="who" id="who"></span>
+    <button class="btn small" id="logoutBtn">Log out</button>
+  </header>
+  <div class="layout">
+    <nav id="nav"></nav>
+    <main>
+      <div class="banner hidden" id="draftBanner">
+        <span><b>Unpublished changes.</b> Saved (encrypted) in this browser only. Click <b>Export data.js</b> and upload it to GitHub so everyone sees them.</span>
+        <button class="btn small primary" data-act="export">Export data.js</button>
+        <button class="btn small" data-act="discard">Discard changes</button>
+      </div>
+      <div class="titlebar">
+        <h2 id="chapTitle"></h2>
+        <span id="chapAdmin"></span>
+      </div>
+      <div class="grid" id="grid"></div>
+    </main>
+  </div>
+</section>
+
+<div id="modalRoot"></div>
+
+<script src="data.js"></script>
+<script>
+/* =========================================================
+   Private Student Video Portfolio – static, no server.
+   data.js holds ONLY encrypted data (AES-256-GCM). Each user's
+   password unlocks a copy of the site key (PBKDF2-SHA256).
+   Without a valid login, nothing (links, names) is readable.
+   ========================================================= */
+const FORMAT = 'svp-encrypted-v1', ITER = 250000;
+const subtle = window.crypto && window.crypto.subtle;
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = u8 => { let s=''; const a=new Uint8Array(u8); for (let i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+
+async function userHash(name){ const d = await subtle.digest('SHA-256', te.encode('svp:' + name.trim().toLowerCase())); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function deriveKek(pw, salt, iter){ const base = await subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']); return subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); }
+const importKey = raw => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt','decrypt']);
+async function seal(key, bytes){ const iv = rand(12); const ct = await subtle.encrypt({name:'AES-GCM', iv}, key, bytes); return {iv:b64(iv), ct:b64(ct)}; }
+async function open_(key, iv, ct){ return new Uint8Array(await subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, key, unb64(ct))); }
+async function makeEntry(name, pw, rawKey){ const salt = rand(16); const kek = await deriveKek(pw, salt, ITER); const w = await seal(kek, rawKey); return {h: await userHash(name), salt: b64(salt), iv: w.iv, wk: w.ct}; }
+
+// ---------- Storage (guarded) ----------
+const store = {
+  get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
+  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k) }catch(e){} },
+  sget(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null } },
+  sset(k,v){ try{ sessionStorage.setItem(k,v) }catch(e){} },
+  sdel(k){ try{ sessionStorage.removeItem(k) }catch(e){} }
+};
+const DRAFT_KEY = 'svp_enc_draft_v1', SESSION_KEY = 'svp_enc_session_v1';
+
+// ---------- State ----------
+const publishedVault = window.SITE_DATA;
+let vault = publishedVault, isDraft = false;
+try { const d = JSON.parse(store.get(DRAFT_KEY) || 'null'); if (d && d.format === FORMAT) { vault = d; isDraft = true; } } catch(e){}
+let data = null;          // decrypted payload
+let entries = [];         // per-user wrapped keys
+let rawKey = null, dataKey = null;
+let session = null, currentChap = null;
+const blobCache = {};     // decrypted uploaded videos: url -> objectURL
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const isAdmin = () => session && session.role === 'admin';
+$('#loginTitle').textContent = (vault && vault.title) || 'Private Portfolio';
+
+async function unlockWithKey(raw, username){
+  const key = await importKey(raw);
+  const payload = JSON.parse(td.decode(await open_(key, vault.iv, vault.ct)));
+  const user = payload.users.find(u => u.username.toLowerCase() === username.toLowerCase());
+  if (!user) throw new Error('no user');
+  rawKey = raw; dataKey = key; data = payload; entries = vault.users.slice();
+  session = {username: user.username, role: user.role};
+  store.sset(SESSION_KEY, JSON.stringify({u: user.username, k: b64(raw)}));
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
+  if (!currentChap && data.chapters.length) currentChap = data.chapters[0].id;
+  render();
+}
+
+async function save(){
+  const sealed = await seal(dataKey, te.encode(JSON.stringify(data)));
+  vault = {format: FORMAT, title: vault.title, users: entries, iter: ITER, iv: sealed.iv, ct: sealed.ct};
+  store.set(DRAFT_KEY, JSON.stringify(vault));
+  isDraft = true; render();
+}
+
+function ytId(url){
+  if(!url) return null;
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+
+// ---------- Auth ----------
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = $('#u').value.trim(), p = $('#p').value, err = $('#loginErr'), form = $('#loginForm');
+  if (!subtle) { err.textContent = 'This browser cannot decrypt. Open the site over https (e.g. GitHub Pages).'; return; }
+  if (!vault || vault.format !== FORMAT) { err.textContent = 'data.js is missing or not encrypted.'; return; }
+  form.classList.add('busy'); err.textContent = 'Unlocking…';
+  try {
+    const h = await userHash(u);
+    const en = vault.users.find(x => x.h === h);
+    if (!en) throw new Error('nope');
+    const kek = await deriveKek(p, unb64(en.salt), vault.iter || ITER);
+    const raw = await open_(kek, en.iv, en.wk);
+    await unlockWithKey(raw, u);
+    err.textContent = ''; $('#p').value = '';
+  } catch(ex) { err.textContent = 'Incorrect username or password.'; }
+  form.classList.remove('busy');
+});
+function logout(){
+  session = null; data = null; rawKey = dataKey = null; entries = [];
+  store.sdel(SESSION_KEY);
+  Object.values(blobCache).forEach(u => URL.revokeObjectURL(u));
+  $('#grid').innerHTML = ''; $('#nav').innerHTML = '';
+  $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+}
+$('#logoutBtn').onclick = logout;
+
+// ---------- Render ----------
+function render(){
+  if(!session || !data) return;
+  document.title = data.siteTitle || 'Private Portfolio';
+  $('#siteTitle').textContent = document.title;
+  $('#who').innerHTML = esc(session.username) + '<span class="role">' + esc(session.role) + '</span>';
+  $('#draftBanner').classList.toggle('hidden', !(isAdmin() && isDraft));
+  if(!data.chapters.find(c=>c.id===currentChap)) currentChap = data.chapters[0]?.id || null;
+
+  $('#nav').innerHTML = data.chapters.map(c => {
+    const n = data.students.filter(s => (data.videos[c.id]||{})[s.id]).length;
+    return `<button class="chap ${c.id===currentChap?'active':''}" data-chap="${c.id}">${esc(c.title)}<span class="count">${n}/${data.students.length}</span></button>`;
+  }).join('') + (isAdmin() ? `<div class="navfoot">
+      <button class="btn small" data-act="addChapter">+ Add chapter</button>
+      <button class="btn small" data-act="students">Manage students</button>
+      <button class="btn small" data-act="users">Manage users</button>
+      <button class="btn small" data-act="settings">Site settings</button>
+      <button class="btn small primary" data-act="export">Export data.js</button>
+    </div>` : '');
+
+  const chap = data.chapters.find(c=>c.id===currentChap);
+  $('#chapTitle').textContent = chap ? chap.title : 'No chapters yet';
+  $('#chapAdmin').innerHTML = (isAdmin() && chap) ? `
+    <button class="btn small" data-act="renameChapter">Rename</button>
+    <button class="btn small" data-act="moveChapter" data-dir="-1">↑</button>
+    <button class="btn small" data-act="moveChapter" data-dir="1">↓</button>
+    <button class="btn small danger" data-act="deleteChapter">Delete chapter</button>` : '';
+
+  const grid = $('#grid');
+  if(!chap){ grid.innerHTML = ''; return; }
+  if(!data.students.length){ grid.innerHTML = `<p class="hint">No students yet.${isAdmin()?' Use “Manage students” to add one.':''}</p>`; return; }
+  grid.innerHTML = data.students.map(s => {
+    const v = (data.videos[chap.id]||{})[s.id];
+    let media, src = '';
+    if (v && v.type === 'youtube' && ytId(v.url)) {
+      const id = ytId(v.url);
+      media = `<div class="video" data-yt="${id}"><img loading="lazy" alt="Video thumbnail for ${esc(s.name)}" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"><div class="play"><span></span></div></div>`;
+      src = `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
+    } else if (v && v.type === 'file') {
+      media = `<div class="video" data-file="${s.id}"><div class="play"><span></span></div></div>`;
+      src = esc(v.name || v.url);
+    } else {
+      media = `<div class="empty">No video yet</div>`;
+    }
+    const channel = s.channel ? `<a href="${esc(s.channel)}" target="_blank" rel="noopener noreferrer">Channel ↗</a>` : '';
+    const foot = isAdmin()
+      ? `<div class="foot"><span class="src">${src}</span>
+           <button class="btn small" data-act="editVideo" data-stu="${s.id}">${v?'Change':'Add video'}</button>
+           ${v?`<button class="btn small danger" data-act="removeVideo" data-stu="${s.id}">Remove</button>`:''}</div>`
+      : (src ? `<div class="foot"><span class="src">${src}</span></div>` : '');
+    return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${media}${foot}</div>`;
+  }).join('');
+}
+
+// ---------- Playback ----------
+async function playFile(el){
+  const v = (data.videos[currentChap]||{})[el.dataset.file]; if (!v) return;
+  const url = v.url, mime = v.mime || 'video/mp4';
+  el.removeAttribute('data-file');
+  try {
+    if (!blobCache[url]) {
+      el.innerHTML = '<div class="play" style="color:#fff">Decrypting…</div>';
+      const res = await fetch(url, {cache:'no-store'});
+      if (!res.ok) throw new Error('missing');
+      const buf = new Uint8Array(await res.arrayBuffer());
+      const plain = await subtle.decrypt({name:'AES-GCM', iv: buf.slice(0,12)}, await importKey(unb64(v.key)), buf.slice(12));
+      blobCache[url] = URL.createObjectURL(new Blob([plain], {type: mime}));
+    }
+    el.innerHTML = `<video controls autoplay src="${blobCache[url]}"></video>`;
+  } catch(e) {
+    el.innerHTML = `<div class="play" style="color:#fff;padding:12px;text-align:center">Could not load ${esc(url)}. Make sure the file is uploaded to the videos folder on GitHub.</div>`;
+  }
+}
+
+// ---------- Events ----------
+document.addEventListener('click', e => {
+  const yt = e.target.closest('.video[data-yt]');
+  if (yt) { yt.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${yt.dataset.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Video"></iframe>`; yt.removeAttribute('data-yt'); return; }
+  const fv = e.target.closest('.video[data-file]');
+  if (fv) return playFile(fv);
+  const ch = e.target.closest('[data-chap]');
+  if (ch) { currentChap = ch.dataset.chap; render(); window.scrollTo({top:0}); return; }
+  const btn = e.target.closest('[data-act]');
+  if (!btn || !isAdmin()) return;
+  ({
+    addChapter, renameChapter, deleteChapter, students: manageStudents, users: manageUsers,
+    settings: siteSettings, export: exportData, discard: discardDraft,
+    moveChapter: () => moveChapter(+btn.dataset.dir),
+    editVideo: () => editVideo(btn.dataset.stu),
+    removeVideo: () => removeVideo(btn.dataset.stu)
+  }[btn.dataset.act] || (()=>{}))();
+});
+
+// ---------- Modal helper (onOk may be async; return a string to show an error) ----------
+function modal(html, onOk, okLabel='Save', opts={}){
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="overlay"><form class="modal">${html}
+    <div class="err" id="mErr"></div>
+    <div class="actions">${opts.noCancel?'':'<button type="button" class="btn" data-x>Cancel</button>'}${onOk?`<button class="btn ${opts.danger?'danger':'primary'}" type="submit">${okLabel}</button>`:''}</div></form></div>`;
+  const form = root.querySelector('form');
+  const close = () => root.innerHTML = '';
+  root.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+  root.querySelector('.overlay').addEventListener('mousedown', e => { if (e.target.classList.contains('overlay')) close(); });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!onOk) return close();
+    form.classList.add('busy');
+    let err; try { err = await onOk(form); } catch(ex) { err = 'Something went wrong: ' + ex.message; }
+    form.classList.remove('busy');
+    if (err) { form.querySelector('#mErr').textContent = err; return; }
+    if (root.querySelector('form') === form) close();
+  });
+  const first = form.querySelector('input,select'); if (first) first.focus();
+  return form;
+}
+const confirmBox = (msg, fn) => modal(`<h3>Are you sure?</h3><p>${msg}</p>`, fn, 'Delete', {danger:true});
+
+// ---------- Chapters ----------
+function addChapter(){
+  modal(`<h3>Add chapter</h3><label>Chapter title</label><input type="text" name="t" value="${esc('Chapter ' + (data.chapters.length + 1))}" required>`, async f => {
+    const t = f.t.value.trim(); if(!t) return 'Title is required.';
+    const c = {id: uid('c'), title: t}; data.chapters.push(c); currentChap = c.id; await save();
+  }, 'Add');
+}
+function renameChapter(){
+  const c = data.chapters.find(x=>x.id===currentChap);
+  modal(`<h3>Rename chapter</h3><label>Chapter title</label><input type="text" name="t" value="${esc(c.title)}" required>`, async f => {
+    const t = f.t.value.trim(); if(!t) return 'Title is required.'; c.title = t; await save();
+  });
+}
+function moveChapter(dir){
+  const i = data.chapters.findIndex(x=>x.id===currentChap), j = i + dir;
+  if (j<0 || j>=data.chapters.length) return;
+  [data.chapters[i], data.chapters[j]] = [data.chapters[j], data.chapters[i]]; save();
+}
+function deleteChapter(){
+  const c = data.chapters.find(x=>x.id===currentChap);
+  confirmBox(`Delete <b>${esc(c.title)}</b> and all of its videos?`, async () => {
+    data.chapters = data.chapters.filter(x=>x.id!==c.id); delete data.videos[c.id]; currentChap = null; await save();
+  });
+}
+
+// ---------- Students ----------
+function manageStudents(){
+  const rows = data.students.map((s,i) => `<tr><td>${esc(s.name)}</td><td>
+      <button type="button" class="btn small" data-se="${s.id}">Edit</button>
+      <button type="button" class="btn small" data-su="${i}" ${i?'':'disabled'}>↑</button>
+      <button type="button" class="btn small danger" data-sd="${s.id}">Delete</button></td></tr>`).join('');
+  const f = modal(`<h3>Students</h3><p class="hint">Students appear in every chapter.</p>
+    <table class="list">${rows || '<tr><td>No students yet.</td></tr>'}</table>
+    <label>Add a student</label><input type="text" name="n" placeholder="Full name">
+    <label>YouTube channel link (optional)</label><input type="url" name="ch" placeholder="https://www.youtube.com/@...">`, async f => {
+      const n = f.n.value.trim(); if(!n) return 'Enter a name to add, or click Cancel.';
+      data.students.push({id: uid('s'), name: n, channel: f.ch.value.trim()}); await save(); setTimeout(manageStudents);
+    }, 'Add student');
+  f.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => {
+    const s = data.students.find(x=>x.id===b.dataset.sd);
+    confirmBox(`Delete <b>${esc(s.name)}</b> and their videos in every chapter?`, async () => {
+      data.students = data.students.filter(x=>x.id!==s.id);
+      Object.values(data.videos).forEach(m => delete m[s.id]); await save();
+    });
+  });
+  f.querySelectorAll('[data-su]').forEach(b => b.onclick = async () => {
+    const i = +b.dataset.su; [data.students[i-1], data.students[i]] = [data.students[i], data.students[i-1]]; await save(); manageStudents();
+  });
+  f.querySelectorAll('[data-se]').forEach(b => b.onclick = () => {
+    const s = data.students.find(x=>x.id===b.dataset.se);
+    modal(`<h3>Edit student</h3><label>Name</label><input type="text" name="n" value="${esc(s.name)}" required>
+      <label>YouTube channel link (optional)</label><input type="url" name="ch" value="${esc(s.channel||'')}">`, async f2 => {
+        const n = f2.n.value.trim(); if(!n) return 'Name is required.'; s.name = n; s.channel = f2.ch.value.trim(); await save(); setTimeout(manageStudents);
+      });
+  });
+}
+
+// ---------- Videos ----------
+function download(bytes, name, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([bytes], {type}));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function editVideo(stuId){
+  const chap = data.chapters.find(c=>c.id===currentChap), stu = data.students.find(s=>s.id===stuId);
+  const cur = (data.videos[chap.id]||{})[stuId];
+  let mode = cur && cur.type === 'file' ? 'file' : 'youtube';
+  const f = modal(`<h3>${esc(stu.name)} — ${esc(chap.title)}</h3>
+    <div class="seg"><button type="button" class="btn" data-m="youtube">YouTube link</button><button type="button" class="btn" data-m="file">Upload from computer</button></div>
+    <div data-pane="youtube"><label>YouTube URL</label><input type="url" name="yt" placeholder="https://www.youtube.com/watch?v=..." value="${cur&&cur.type==='youtube'?esc(cur.url):''}">
+      <p class="hint">Recommended. Set the video to <b>Unlisted</b> on YouTube so it can't be found by search.</p></div>
+    <div data-pane="file"><label>Video file (.mp4 / .webm, under ~90 MB)</label><input type="file" name="file" accept="video/mp4,video/webm,video/*">
+      <p class="hint">The file is encrypted in your browser and downloaded as <code>.enc</code>. Upload that .enc file into the <b>videos</b> folder on GitHub, then export data.js. Never upload the original video.</p>
+      ${cur&&cur.type==='file'?`<p class="hint">Current: <code>${esc(cur.url)}</code></p>`:''}</div>`, async form => {
+      if (mode === 'youtube') {
+        const url = form.yt.value.trim();
+        if (!ytId(url)) return 'That does not look like a YouTube video link.';
+        (data.videos[chap.id] ||= {})[stuId] = {type:'youtube', url};
+      } else {
+        const file = form.file.files[0];
+        if (!file) { if (cur && cur.type==='file') return; return 'Choose a video file.'; }
+        if (file.size > 95*1024*1024) return 'File is too large for GitHub (keep it under ~90 MB).';
+        const encName = uid('v') + '.enc';
+        const fileRaw = rand(32), fileKey = await importKey(fileRaw), iv = rand(12);
+        const ct = new Uint8Array(await subtle.encrypt({name:'AES-GCM', iv}, fileKey, await file.arrayBuffer()));
+        const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+        download(out, encName, 'application/octet-stream');
+        (data.videos[chap.id] ||= {})[stuId] = {type:'file', url:'videos/' + encName, mime: file.type || 'video/mp4', name: file.name, key: b64(fileRaw)};
+      }
+      await save();
+    });
+  const setMode = m => { mode = m;
+    f.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m===m));
+    f.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane!==m)); };
+  f.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setMode(b.dataset.m));
+  setMode(mode);
+}
+function removeVideo(stuId){
+  const stu = data.students.find(s=>s.id===stuId);
+  confirmBox(`Remove ${esc(stu.name)}'s video from this chapter?`, async () => { delete (data.videos[currentChap]||{})[stuId]; await save(); });
+}
+
+// ---------- Users ----------
+function manageUsers(){
+  const rows = data.users.map(u => `<tr><td>${esc(u.username)} <span class="role">${u.role}</span>${u.needsReset?'<span class="tag">needs new password</span>':''}</td><td>
+     <button type="button" class="btn small" data-up="${esc(u.username)}">${u.needsReset?'Set password':'Reset password'}</button>
+     ${u.username===session.username?'':`<button type="button" class="btn small danger" data-ud="${esc(u.username)}">Remove</button>`}</td></tr>`).join('');
+  const f = modal(`<h3>Users</h3><p class="hint">Admins can edit everything. Staff can only view.</p>
+    <table class="list">${rows}</table>
+    <label>New username</label><input type="text" name="u" autocomplete="off">
+    <label>Password (at least 10 characters)</label><input type="password" name="p" autocomplete="new-password">
+    <label>Role</label><select name="r"><option value="staff">Staff</option><option value="admin">Admin</option></select>`, async f => {
+      const u = f.u.value.trim(), p = f.p.value;
+      if(!u || !p) return 'Enter a username and password to add a user, or click Cancel.';
+      if(data.users.some(x=>x.username.toLowerCase()===u.toLowerCase())) return 'That username already exists.';
+      if(p.length < 10) return 'Use at least 10 characters.';
+      entries.push(await makeEntry(u, p, rawKey));
+      data.users.push({username:u, role:f.r.value}); await save(); setTimeout(manageUsers);
+    }, 'Add user');
+  f.querySelectorAll('[data-ud]').forEach(b => b.onclick = () => removeUser(b.dataset.ud));
+  f.querySelectorAll('[data-up]').forEach(b => b.onclick = () => setPassword(data.users.find(x=>x.username===b.dataset.up)));
+}
+function setPassword(user){
+  modal(`<h3>New password for ${esc(user.username)}</h3><label>Password (at least 10 characters)</label><input type="password" name="p" autocomplete="new-password" required>`, async f => {
+    if (f.p.value.length < 10) return 'Use at least 10 characters.';
+    const h = await userHash(user.username);
+    entries = entries.filter(e => e.h !== h);
+    entries.push(await makeEntry(user.username, f.p.value, rawKey));
+    delete user.needsReset; await save(); setTimeout(manageUsers);
+  });
+}
+// Removing a user changes the site key, so the removed person's old password stops working
+// even against old copies. Other users then need a new password from the admin.
+function removeUser(name){
+  modal(`<h3>Remove ${esc(name)}?</h3>
+    <p>For security, the site key will be changed so ${esc(name)} can't unlock it any more. After this, <b>every other user</b> needs a new password (you'll set them in Manage users).</p>
+    <label>Your password (to confirm)</label><input type="password" name="p" autocomplete="current-password" required>`, async f => {
+      const myH = await userHash(session.username), mine = entries.find(e => e.h === myH);
+      try { await open_(await deriveKek(f.p.value, unb64(mine.salt), vault.iter || ITER), mine.iv, mine.wk); }
+      catch(e) { return 'Your password is incorrect.'; }
+      const target = data.users.find(u => u.username === name);
+      if (target.role === 'admin' && data.users.filter(u => u.role==='admin').length < 2) return 'You cannot remove the last admin.';
+      data.users = data.users.filter(u => u.username !== name);
+      rawKey = rand(32); dataKey = await importKey(rawKey);
+      entries = [await makeEntry(session.username, f.p.value, rawKey)];
+      data.users.forEach(u => { if (u.username !== session.username) u.needsReset = true; });
+      store.sset(SESSION_KEY, JSON.stringify({u: session.username, k: b64(rawKey)}));
+      await save(); setTimeout(manageUsers);
+    }, 'Remove user', {danger:true});
+}
+
+// ---------- Settings / export ----------
+function siteSettings(){
+  modal(`<h3>Site settings</h3><label>Site title (shown after sign-in)</label><input type="text" name="t" value="${esc(data.siteTitle||'')}">
+    <label>Sign-in page title (visible to anyone)</label><input type="text" name="lt" value="${esc(vault.title||'')}">`, async f => {
+      if (f.t.value.trim()) data.siteTitle = f.t.value.trim();
+      vault.title = f.lt.value.trim() || 'Private Portfolio';
+      await save();
+    });
+}
+function exportData(){
+  const txt = '// Encrypted site data. Safe to upload: it can only be read after signing in.\nwindow.SITE_DATA = ' + JSON.stringify(vault) + ';\n';
+  download(txt, 'data.js', 'text/javascript');
+  const pending = data.users.filter(u => u.needsReset).map(u => esc(u.username));
+  modal(`<h3>data.js downloaded</h3>
+    ${pending.length?`<p class="tag" style="display:block;padding:8px">Users without a password yet: ${pending.join(', ')}. They can't sign in until you set one.</p>`:''}
+    <ol style="padding-left:18px;margin:8px 0">
+    <li>Open your repository on GitHub.</li>
+    <li>Click <b>Add file → Upload files</b> and drop in the new <b>data.js</b> (it replaces the old one).</li>
+    <li>If you uploaded videos, also upload their <b>.enc</b> files into the <b>videos</b> folder.</li>
+    <li>Commit. The site updates in about a minute.</li></ol>
+    <p class="hint">Once it's live, click “Discard changes” to clear the local draft.</p>`, () => {}, 'OK', {noCancel:true});
+}
+function discardDraft(){
+  modal(`<h3>Discard local changes?</h3><p>This reloads the published data.js and signs you out. Export first if you want to keep your edits.</p>`, () => {
+    store.del(DRAFT_KEY); store.sdel(SESSION_KEY); location.reload();
+  }, 'Discard', {danger:true});
+}
+
+// ---------- Boot: restore session in this tab ----------
+(async () => {
+  try {
+    const s = JSON.parse(store.sget(SESSION_KEY) || 'null');
+    if (s && subtle && vault) await unlockWithKey(unb64(s.k), s.u);
+  } catch(e) { store.sdel(SESSION_KEY); }
+})();
+</script>
+</body>
+</html>
