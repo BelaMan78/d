@@ -10,17 +10,19 @@
   :root{
     --bg:#f5f3ee; --panel:#ffffff; --ink:#1d2433; --muted:#6b7280; --line:#e4e0d6;
     --accent:#2f5d8a; --accent-ink:#ffffff; --danger:#b42318; --warn-bg:#fff6dd; --warn-line:#e9c46a;
-    --radius:10px;
+    --ok:#1f7a4d; --radius:10px;
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
-  button,input,select{font:inherit}
+  button,input,select,textarea{font:inherit}
   .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:8px;cursor:pointer}
   .btn:hover{border-color:#c9c3b5}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   .btn.danger{color:var(--danger);border-color:#f0c4bf}
   .btn.small{padding:4px 9px;font-size:13px}
-  input[type=text],input[type=password],input[type=url],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .btn:disabled{opacity:.5;cursor:default}
+  input[type=text],input[type=password],input[type=url],select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  textarea{resize:vertical;min-height:70px}
   label{font-size:13px;color:var(--muted);display:block;margin:10px 0 4px}
 
   /* Login */
@@ -31,19 +33,21 @@
   .err{color:var(--danger);font-size:13px;min-height:18px;margin-top:8px}
 
   /* App */
-  header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px}
+  header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
   header h1{font-size:17px;margin:0;flex:1}
   .who{font-size:13px;color:var(--muted)}
+  .sync{font-size:12.5px;color:var(--muted)}
+  .sync.ok{color:var(--ok)} .sync.err{color:var(--danger)}
   .role{display:inline-block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:99px;background:#e8eef5;color:var(--accent);margin-left:4px}
-  .layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 53px)}
+  .layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 53px)}
   nav{border-right:1px solid var(--line);padding:14px 10px;background:#faf8f4}
-  nav .chap{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  nav .chap{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
   nav .chap:hover{background:#efebe2}
   nav .chap.active{background:var(--accent);color:#fff}
-  nav .count{font-size:12px;opacity:.7}
+  nav .count{font-size:12px;opacity:.7;white-space:nowrap}
   nav .navfoot{margin-top:12px;padding:0 4px;display:flex;flex-direction:column;gap:6px}
   main{padding:22px 26px;max-width:1200px}
-  .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .titlebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .titlebar h2{margin:0;font-size:22px;flex:1}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
@@ -60,13 +64,27 @@
   .card .foot{padding:9px 14px;display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);align-items:center}
   .card .foot .src a{color:var(--accent)}
   .card .foot .src{font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .scorebar{padding:9px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fbfaf7}
+  .card .scorebar .nums{flex:1;font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+  .card .scorebar .nums b{font-weight:600}
+  .chip{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#eef0f3;color:var(--muted)}
+  .chip.ok{background:#e3f3ea;color:var(--ok)} .chip.part{background:var(--warn-bg);color:#8a6200}
   .banner{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:var(--radius);padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
   .banner span{flex:1}
   .hidden{display:none!important}
 
+  /* Question box */
+  .qbox{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--radius);padding:12px 16px;margin-bottom:16px}
+  .qbox .qlabel{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:600;display:flex;align-items:center;gap:8px}
+  .qbox .qlabel span{flex:1}
+  .qbox p{margin:6px 0}
+  .vocab{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+  .vocab span{font-size:12.5px;background:#e8eef5;color:var(--accent);padding:2px 8px;border-radius:99px}
+
   /* Modal */
   .overlay{position:fixed;inset:0;background:rgba(20,24,33,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
-  .modal{background:var(--panel);border-radius:14px;width:100%;max-width:520px;max-height:90vh;overflow:auto;padding:20px 22px}
+  .modal{background:var(--panel);border-radius:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:20px 22px}
+  .modal.wide{max-width:1180px;padding:0;display:flex;flex-direction:column;overflow:hidden}
   .modal h3{margin:0 0 6px}
   .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
   .hint{font-size:12.5px;color:var(--muted);margin-top:6px}
@@ -74,9 +92,44 @@
   .seg button{flex:1}
   .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   table.list{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
-  table.list td{padding:7px 4px;border-bottom:1px solid var(--line)}
+  table.list td,table.list th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
   table.list td:last-child{text-align:right;white-space:nowrap}
+  table.sum td:last-child,table.sum th:last-child{text-align:left}
+  table.sum td.n,table.sum th.n{text-align:center}
 
+  /* Score modal */
+  .shead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .shead h3{margin:0;flex:1;font-size:17px}
+  .shead select{width:auto}
+  .sbody{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0;overflow:hidden;flex:1;min-height:0}
+  .sleft{padding:16px 18px;overflow:auto;border-right:1px solid var(--line);background:#faf8f4}
+  .sright{padding:0 18px 16px;overflow:auto}
+  .tabs{display:flex;gap:4px;position:sticky;top:0;background:var(--panel);padding:12px 0 8px;z-index:2;border-bottom:1px solid var(--line);margin-bottom:8px}
+  .tabs button{flex:1;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 6px;cursor:pointer;font-size:13.5px;line-height:1.25}
+  .tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .tabs button small{display:block;font-size:11.5px;opacity:.8}
+  .crit{padding:10px 0;border-bottom:1px solid var(--line)}
+  .crit .cname{font-weight:600;font-size:14.5px}
+  .crit .csub{font-size:12px;color:var(--muted)}
+  .levels{display:flex;gap:5px;margin:7px 0 5px;flex-wrap:wrap}
+  .levels button{min-width:44px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-weight:600}
+  .levels button:hover{border-color:var(--accent)}
+  .levels button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .levels button small{display:block;font-weight:400;font-size:10.5px;opacity:.8}
+  .levels.ro button{cursor:default}
+  .desc{font-size:13px;color:#3b4252;background:#f6f4ef;border-radius:8px;padding:7px 10px}
+  .desc.none{color:var(--muted);background:none;padding:2px 0}
+  .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;padding:10px 0;color:var(--muted)}
+  .stats b{color:var(--ink)}
+  .sfoot{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
+  .sfoot .sync{flex:1}
+
+  @media (max-width:900px){
+    .modal.wide{max-height:96vh}
+    .sbody{grid-template-columns:1fr;overflow:auto}
+    .sleft{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+    .sright{overflow:visible}
+  }
   @media (max-width:760px){
     .layout{grid-template-columns:1fr}
     nav{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:4px;padding:8px}
@@ -85,8 +138,6 @@
     nav .navfoot{flex-direction:row;margin:0}
     main{padding:16px}
   }
-</style>
-<style>
   .lock{font-size:12px;color:var(--muted);margin-top:14px;text-align:center}
   .tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#fdecea;color:var(--danger);margin-left:4px}
   .busy{opacity:.6;pointer-events:none}
@@ -113,21 +164,32 @@
 <section id="app" class="hidden">
   <header>
     <h1 id="siteTitle"></h1>
+    <span class="sync" id="syncStatus"></span>
     <span class="who" id="who"></span>
     <button class="btn small" id="logoutBtn">Log out</button>
   </header>
   <div class="layout">
     <nav id="nav"></nav>
     <main>
+      <div class="banner hidden" id="staleBanner">
+        <span><b>The published site changed after you started editing</b> (maybe another admin uploaded a new data.js). Exporting now could undo their changes. Discard to load the latest version, then redo your edits.</span>
+        <button class="btn small" data-act="discard">Discard changes</button>
+      </div>
       <div class="banner hidden" id="draftBanner">
         <span><b>Unpublished changes.</b> Saved (encrypted) in this browser only. Click <b>Export data.js</b> and upload it to GitHub so everyone sees them.</span>
         <button class="btn small primary" data-act="export">Export data.js</button>
         <button class="btn small" data-act="discard">Discard changes</button>
       </div>
+      <div class="banner hidden" id="scoreBanner">
+        <span id="scoreBannerText"></span>
+        <button class="btn small primary" data-sc="exportMine">Export my scores</button>
+      </div>
       <div class="titlebar">
         <h2 id="chapTitle"></h2>
+        <button class="btn small" data-sc="summary" id="sumBtn">Score summary</button>
         <span id="chapAdmin"></span>
       </div>
+      <div id="qbox"></div>
       <div class="grid" id="grid"></div>
     </main>
   </div>
@@ -135,13 +197,16 @@
 
 <div id="modalRoot"></div>
 
-<script src="data.js"></script>
+<!-- Always load the newest data.js (GitHub Pages caches files for up to 10 minutes) -->
+<script>document.write('<script src="data.js?v=' + Date.now() + '"><\/script>');</script>
 <script>
 /* =========================================================
    Private Student Video Portfolio – static, no server.
    data.js holds ONLY encrypted data (AES-256-GCM). Each user's
    password unlocks a copy of the site key (PBKDF2-SHA256).
-   Without a valid login, nothing (links, names) is readable.
+   Scores are separate encrypted records so staff can save them
+   without republishing data.js: always in this browser, and in a
+   Google Sheet if the admin turns on sync (Site settings).
    ========================================================= */
 const FORMAT = 'svp-encrypted-v1', ITER = 250000;
 const subtle = window.crypto && window.crypto.subtle;
@@ -149,39 +214,156 @@ const te = new TextEncoder(), td = new TextDecoder();
 const b64 = u8 => { let s=''; const a=new Uint8Array(u8); for (let i=0;i<a.length;i+=0x8000) s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const hex = buf => [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 
-async function userHash(name){ const d = await subtle.digest('SHA-256', te.encode('svp:' + name.trim().toLowerCase())); return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function userHash(name){ return hex(await subtle.digest('SHA-256', te.encode('svp:' + name.trim().toLowerCase()))); }
 async function deriveKek(pw, salt, iter){ const base = await subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']); return subtle.deriveKey({name:'PBKDF2', salt, iterations:iter, hash:'SHA-256'}, base, {name:'AES-GCM', length:256}, false, ['encrypt','decrypt']); }
 const importKey = raw => subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt','decrypt']);
 async function seal(key, bytes){ const iv = rand(12); const ct = await subtle.encrypt({name:'AES-GCM', iv}, key, bytes); return {iv:b64(iv), ct:b64(ct)}; }
 async function open_(key, iv, ct){ return new Uint8Array(await subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, key, unb64(ct))); }
 async function makeEntry(name, pw, rawKey){ const salt = rand(16); const kek = await deriveKek(pw, salt, ITER); const w = await seal(kek, rawKey); return {h: await userHash(name), salt: b64(salt), iv: w.iv, wk: w.ct}; }
 
+// ---------- AAC&U VALUE rubrics (levels 4 Capstone, 3–2 Milestones, 1 Benchmark; 0 = below benchmark) ----------
+const RUBRICS = [
+ {id:'ia', name:'Inquiry and Analysis', short:'I&A', criteria:[
+  {id:'topic', name:'Topic selection', d:[
+   'Identifies a creative, focused, and manageable topic that addresses potentially significant yet previously less-explored aspects of the topic.',
+   'Identifies a focused and manageable/doable topic that appropriately addresses relevant aspects of the topic.',
+   'Identifies a topic that while manageable/doable, is too narrowly focused and leaves out relevant aspects of the topic.',
+   'Identifies a topic that is far too general and wide-ranging as to be manageable and doable.']},
+  {id:'knowledge', name:'Existing Knowledge, Research, and/or Views', d:[
+   'Synthesizes in-depth information from relevant sources representing various points of view/approaches.',
+   'Presents in-depth information from relevant sources representing various points of view/approaches.',
+   'Presents information from relevant sources representing limited points of view/approaches.',
+   'Presents information from irrelevant sources representing limited points of view/approaches.']},
+  {id:'design', name:'Design Process', d:[
+   'All elements of the methodology or theoretical framework are skillfully developed. Appropriate methodology or theoretical frameworks may be synthesized from across disciplines or from relevant subdisciplines.',
+   'Critical elements of the methodology or theoretical framework are appropriately developed, however, more subtle elements are ignored or unaccounted for.',
+   'Critical elements of the methodology or theoretical framework are missing, incorrectly developed, or unfocused.',
+   'Inquiry design demonstrates a misunderstanding of the methodology or theoretical framework.']},
+  {id:'analysis', name:'Analysis', d:[
+   'Organizes and synthesizes evidence to reveal insightful patterns, differences, or similarities related to focus.',
+   'Organizes evidence to reveal important patterns, differences, or similarities related to focus.',
+   'Organizes evidence, but the organization is not effective in revealing important patterns, differences, or similarities.',
+   'Lists evidence, but it is not organized and/or is unrelated to focus.']},
+  {id:'conclusions', name:'Conclusions', d:[
+   'States a conclusion that is a logical extrapolation from the inquiry findings.',
+   'States a conclusion focused solely on the inquiry findings. The conclusion arises specifically from and responds specifically to the inquiry findings.',
+   'States a general conclusion that, because it is so general, also applies beyond the scope of the inquiry findings.',
+   'States an ambiguous, illogical, or unsupportable conclusion from inquiry findings.']},
+  {id:'limits', name:'Limitations and Implications', d:[
+   'Insightfully discusses in detail relevant and supported limitations and implications.',
+   'Discusses relevant and supported limitations and implications.',
+   'Presents relevant and supported limitations and implications.',
+   'Presents limitations and implications, but they are possibly irrelevant and unsupported.']}
+ ]},
+ {id:'ql', name:'Quantitative Literacy', short:'QL', criteria:[
+  {id:'interpretation', name:'Interpretation', sub:'Ability to explain information presented in mathematical forms (e.g., equations, graphs, diagrams, tables, words)', d:[
+   'Provides accurate explanations of information presented in mathematical forms. Makes appropriate inferences based on that information. For example, accurately explains the trend data shown in a graph and makes reasonable predictions regarding what the data suggest about future events.',
+   'Provides accurate explanations of information presented in mathematical forms. For instance, accurately explains the trend data shown in a graph.',
+   'Provides somewhat accurate explanations of information presented in mathematical forms, but occasionally makes minor errors related to computations or units. For instance, accurately explains trend data shown in a graph, but may miscalculate the slope of the trend line.',
+   'Attempts to explain information presented in mathematical forms, but draws incorrect conclusions about what the information means. For example, attempts to explain the trend data shown in a graph, but will frequently misinterpret the nature of that trend, perhaps by confusing positive and negative trends.']},
+  {id:'representation', name:'Representation', sub:'Ability to convert relevant information into various mathematical forms (e.g., equations, graphs, diagrams, tables, words)', d:[
+   'Skillfully converts relevant information into an insightful mathematical portrayal in a way that contributes to a further or deeper understanding.',
+   'Competently converts relevant information into an appropriate and desired mathematical portrayal.',
+   'Completes conversion of information but resulting mathematical portrayal is only partially appropriate or accurate.',
+   'Completes conversion of information but resulting mathematical portrayal is inappropriate or inaccurate.']},
+  {id:'calculation', name:'Calculation', d:[
+   'Calculations attempted are essentially all successful and sufficiently comprehensive to solve the problem. Calculations are also presented elegantly (clearly, concisely, etc.)',
+   'Calculations attempted are essentially all successful and sufficiently comprehensive to solve the problem.',
+   'Calculations attempted are either unsuccessful or represent only a portion of the calculations required to comprehensively solve the problem.',
+   'Calculations are attempted but are both unsuccessful and are not comprehensive.']},
+  {id:'application', name:'Application / Analysis', sub:'Ability to make judgments and draw appropriate conclusions based on the quantitative analysis of data, while recognizing the limits of this analysis', d:[
+   'Uses the quantitative analysis of data as the basis for deep and thoughtful judgments, drawing insightful, carefully qualified conclusions from this work.',
+   'Uses the quantitative analysis of data as the basis for competent judgments, drawing reasonable and appropriately qualified conclusions from this work.',
+   'Uses the quantitative analysis of data as the basis for workmanlike (without inspiration or nuance, ordinary) judgments, drawing plausible conclusions from this work.',
+   'Uses the quantitative analysis of data as the basis for tentative, basic judgments, although is hesitant or uncertain about drawing conclusions from this work.']},
+  {id:'assumptions', name:'Assumptions', sub:'Ability to make and evaluate important assumptions in estimation, modeling, and data analysis', d:[
+   'Explicitly describes assumptions and provides compelling rationale for why each assumption is appropriate. Shows awareness that confidence in final conclusions is limited by the accuracy of the assumptions.',
+   'Explicitly describes assumptions and provides compelling rationale for why assumptions are appropriate.',
+   'Explicitly describes assumptions.',
+   'Attempts to describe assumptions.']},
+  {id:'communication', name:'Communication', sub:'Expressing quantitative evidence in support of the argument or purpose of the work', d:[
+   'Uses quantitative information in connection with the argument or purpose of the work, presents it in an effective format, and explicates it with consistently high quality.',
+   'Uses quantitative information in connection with the argument or purpose of the work, though data may be presented in a less than completely effective format or some parts of the explication may be uneven.',
+   'Uses quantitative information, but does not effectively connect it to the argument or purpose of the work.',
+   'Presents an argument for which quantitative evidence is pertinent, but does not provide adequate explicit numerical support. (May use quasi-quantitative words such as "many," "few," "increasing," "small," and the like in place of actual quantities.)']}
+ ]},
+ {id:'ps', name:'Problem Solving', short:'PS', criteria:[
+  {id:'define', name:'Define Problem', d:[
+   'Demonstrates the ability to construct a clear and insightful problem statement with evidence of all relevant contextual factors.',
+   'Demonstrates the ability to construct a problem statement with evidence of most relevant contextual factors, and problem statement is adequately detailed.',
+   'Begins to demonstrate the ability to construct a problem statement with evidence of most relevant contextual factors, but problem statement is superficial.',
+   'Demonstrates a limited ability in identifying a problem statement or related contextual factors.']},
+  {id:'strategies', name:'Identify Strategies', d:[
+   'Identifies multiple approaches for solving the problem that apply within a specific context.',
+   'Identifies multiple approaches for solving the problem, only some of which apply within a specific context.',
+   'Identifies only a single approach for solving the problem that does apply within a specific context.',
+   'Identifies one or more approaches for solving the problem that do not apply within a specific context.']},
+  {id:'propose', name:'Propose Solutions/Hypotheses', d:[
+   'Proposes one or more solutions/hypotheses that indicates a deep comprehension of the problem. Solutions/hypotheses are sensitive to contextual factors as well as all of the following: ethical, logical, and cultural dimensions of the problem.',
+   'Proposes one or more solutions/hypotheses that indicates comprehension of the problem. Solutions/hypotheses are sensitive to contextual factors as well as one of the following: ethical, logical, or cultural dimensions of the problem.',
+   'Proposes one solution/hypothesis that is "off the shelf" rather than individually designed to address the specific contextual factors of the problem.',
+   'Proposes a solution/hypothesis that is difficult to evaluate because it is vague or only indirectly addresses the problem statement.']},
+  {id:'evaluate', name:'Evaluate Potential Solutions', d:[
+   'Evaluation of solutions is deep and elegant (for example, contains thorough and insightful explanation) and includes, deeply and thoroughly, all of the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
+   'Evaluation of solutions is adequate (for example, contains thorough explanation) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
+   'Evaluation of solutions is brief (for example, explanation lacks depth) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
+   'Evaluation of solutions is superficial (for example, contains cursory, surface level explanation) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.']},
+  {id:'implement', name:'Implement Solution', d:[
+   'Implements the solution in a manner that addresses thoroughly and deeply multiple contextual factors of the problem.',
+   'Implements the solution in a manner that addresses multiple contextual factors of the problem in a surface manner.',
+   'Implements the solution in a manner that addresses the problem statement but ignores relevant contextual factors.',
+   'Implements the solution in a manner that does not directly address the problem statement.']},
+  {id:'outcomes', name:'Evaluate Outcomes', d:[
+   'Reviews results relative to the problem defined with thorough, specific considerations of need for further work.',
+   'Reviews results relative to the problem defined with some consideration of need for further work.',
+   'Reviews results in terms of the problem defined with little, if any, consideration of need for further work.',
+   'Reviews results superficially in terms of the problem defined with no consideration of need for further work.']}
+ ]}
+];
+const LEVELS = [{v:4,l:'Capstone'},{v:3,l:'Milestone'},{v:2,l:'Milestone'},{v:1,l:'Benchmark'},{v:0,l:'Below'},{v:'NA',l:'N/A'}];
+const levelText = (c, v) => v === 'NA' ? 'Not applicable: this criterion is not counted.' : v === 0 ? 'Does not meet Benchmark (level 1) performance.' : c.d[4 - v];
+
 // ---------- Storage (guarded) ----------
 const store = {
   get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } },
-  set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} },
+  set(k,v){ try{ localStorage.setItem(k,v); return true }catch(e){ return false } },
   del(k){ try{ localStorage.removeItem(k) }catch(e){} },
   sget(k){ try{ return sessionStorage.getItem(k) }catch(e){ return null } },
   sset(k,v){ try{ sessionStorage.setItem(k,v) }catch(e){} },
   sdel(k){ try{ sessionStorage.removeItem(k) }catch(e){} }
 };
-const DRAFT_KEY = 'svp_enc_draft_v1', SESSION_KEY = 'svp_enc_session_v1';
+const DRAFT_KEY = 'svp_enc_draft_v1', SESSION_KEY = 'svp_enc_session_v1', SCORE_LS = 'svp_scores_v1';
 
 // ---------- State ----------
 const publishedVault = window.SITE_DATA;
-let vault = publishedVault, isDraft = false;
-try { const d = JSON.parse(store.get(DRAFT_KEY) || 'null'); if (d && d.format === FORMAT) { vault = d; isDraft = true; } } catch(e){}
+let vault = publishedVault, isDraft = false, staleDraft = false;
+try {
+  const d = JSON.parse(store.get(DRAFT_KEY) || 'null');
+  if (d && d.format === FORMAT) {
+    if (publishedVault && d.iv === publishedVault.iv) store.del(DRAFT_KEY);           // draft is already published
+    else { vault = d; isDraft = true; staleDraft = !!(publishedVault && d.base && d.base !== publishedVault.iv); }
+  }
+} catch(e){}
 let data = null;          // decrypted payload
 let entries = [];         // per-user wrapped keys
 let rawKey = null, dataKey = null;
 let session = null, currentChap = null;
 const blobCache = {};     // decrypted uploaded videos: url -> objectURL
 
+// scores
+let scoreRecs = {};       // id -> {c, s, g, sc:{'ia.topic':4,...}, cm:{ia:'',...}, t}
+let scoreKeys = {}, curKid = null;
+const persistTimers = {};
+let pollTimer = null, syncInfo = {state:'', msg:''};
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const isAdmin = () => session && session.role === 'admin';
+const me = () => session ? session.username : '';
+const cloudOn = () => !!(data && data.cloud && data.cloud.url && data.cloud.token);
 $('#loginTitle').textContent = (vault && vault.title) || 'Private Portfolio';
 
 async function unlockWithKey(raw, username){
@@ -190,16 +372,22 @@ async function unlockWithKey(raw, username){
   const user = payload.users.find(u => u.username.toLowerCase() === username.toLowerCase());
   if (!user) throw new Error('no user');
   rawKey = raw; dataKey = key; data = payload; entries = vault.users.slice();
+  data.scores ||= {};
   session = {username: user.username, role: user.role};
   store.sset(SESSION_KEY, JSON.stringify({u: user.username, k: b64(raw)}));
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   if (!currentChap && data.chapters.length) currentChap = data.chapters[0].id;
+  await initScoreKeys();
   render();
+  loadScores();
+  clearInterval(pollTimer);
+  pollTimer = setInterval(() => { if (document.visibilityState === 'visible' && cloudOn()) syncCloud(); }, 60000);
 }
 
 async function save(){
   const sealed = await seal(dataKey, te.encode(JSON.stringify(data)));
-  vault = {format: FORMAT, title: vault.title, users: entries, iter: ITER, iv: sealed.iv, ct: sealed.ct};
+  vault = {format: FORMAT, title: vault.title, users: entries, iter: ITER, iv: sealed.iv, ct: sealed.ct,
+           base: isDraft ? vault.base : (publishedVault ? publishedVault.iv : null)};
   store.set(DRAFT_KEY, JSON.stringify(vault));
   isDraft = true; render();
 }
@@ -217,38 +405,189 @@ $('#loginForm').addEventListener('submit', async e => {
   if (!subtle) { err.textContent = 'This browser cannot decrypt. Open the site over https (e.g. GitHub Pages).'; return; }
   if (!vault || vault.format !== FORMAT) { err.textContent = 'data.js is missing or not encrypted.'; return; }
   form.classList.add('busy'); err.textContent = 'Unlocking…';
+  let raw;
   try {
     const h = await userHash(u);
     const en = vault.users.find(x => x.h === h);
     if (!en) throw new Error('nope');
     const kek = await deriveKek(p, unb64(en.salt), vault.iter || ITER);
-    const raw = await open_(kek, en.iv, en.wk);
-    await unlockWithKey(raw, u);
-    err.textContent = ''; $('#p').value = '';
-  } catch(ex) { err.textContent = 'Incorrect username or password.'; }
+    raw = await open_(kek, en.iv, en.wk);
+  } catch(ex) { err.textContent = 'Incorrect username or password.'; form.classList.remove('busy'); return; }
+  try { await unlockWithKey(raw, u); err.textContent = ''; $('#p').value = ''; }
+  catch(ex) { err.textContent = 'Signed in, but the site data could not be opened: ' + ex.message; }
   form.classList.remove('busy');
 });
 function logout(){
-  session = null; data = null; rawKey = dataKey = null; entries = [];
+  flushPersist();
+  clearInterval(pollTimer);
+  session = null; data = null; rawKey = dataKey = null; entries = []; scoreRecs = {}; scoreKeys = {}; curKid = null;
   store.sdel(SESSION_KEY);
   Object.values(blobCache).forEach(u => URL.revokeObjectURL(u));
-  $('#grid').innerHTML = ''; $('#nav').innerHTML = '';
+  Object.keys(blobCache).forEach(k => delete blobCache[k]);
+  $('#modalRoot').innerHTML = '';
+  $('#grid').innerHTML = ''; $('#nav').innerHTML = ''; $('#qbox').innerHTML = '';
   $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
 }
 $('#logoutBtn').onclick = logout;
 
+// ---------- Score storage ----------
+async function initScoreKeys(){
+  scoreKeys = {}; curKid = null;
+  if (!data.recSalt || !(data.scoreKeys && data.scoreKeys.length)) {
+    if (!isAdmin()) return;
+    data.recSalt ||= b64(rand(16));
+    data.scoreKeys = [{kid: uid('k'), k: b64(rand(32))}];
+    await save();
+  }
+  for (const sk of data.scoreKeys) scoreKeys[sk.kid] = await importKey(unb64(sk.k));
+  curKid = data.scoreKeys[data.scoreKeys.length - 1].kid;
+}
+async function recId(c, s, g){
+  return hex(await subtle.digest('SHA-256', te.encode(data.recSalt + '|' + c + '|' + s + '|' + g.toLowerCase()))).slice(0, 32);
+}
+async function encryptRec(rec){
+  const w = await seal(scoreKeys[curKid], te.encode(JSON.stringify(rec)));
+  return {kid: curKid, iv: w.iv, ct: w.ct, t: rec.t};
+}
+async function decryptRec(e){
+  try { const k = scoreKeys[e.kid]; if (!k) return null; const r = JSON.parse(td.decode(await open_(k, e.iv, e.ct))); return (r && r.c && r.s && r.g) ? r : null; }
+  catch(x){ return null; }
+}
+function mergeRec(id, r){
+  if (!r || !r.c) return false;
+  const cur = scoreRecs[id];
+  if (!cur || (r.t || 0) > (cur.t || 0)) { scoreRecs[id] = r; return true; }
+  return false;
+}
+const lsScores = () => { try { return JSON.parse(store.get(SCORE_LS) || '{}') || {}; } catch(e){ return {}; } };
+const lsScoresSet = o => store.set(SCORE_LS, JSON.stringify(o));
+
+function setSync(state, msg){
+  syncInfo = {state, msg: msg || ''};
+  const text = {
+    saving: 'Saving…', syncing: 'Syncing…',
+    ok: '✓ All scores saved',
+    local: '✓ Scores saved in this browser',
+    err: '⚠ Saved in this browser only. Sync failed, will retry' + (msg ? ' (' + msg + ')' : ''),
+    full: '⚠ Could not save: browser storage is full or blocked'
+  }[state] || '';
+  document.querySelectorAll('.sync').forEach(el => { el.textContent = text; el.className = 'sync' + (state==='ok'||state==='local' ? ' ok' : (state==='err'||state==='full') ? ' err' : ''); });
+}
+
+async function cloud(op, extra){
+  const c = data.cloud;
+  const res = await fetch(c.url, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({token: c.token, op}, extra || {}))});
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  let j; try { j = await res.json(); } catch(e){ throw new Error('not a sync URL'); }
+  if (!j.ok) throw new Error(j.error || 'sync failed');
+  return j;
+}
+async function loadScores(){
+  if (!curKid) return;
+  Object.entries(data.scores || {}).forEach(([id, r]) => mergeRec(id, r));
+  const ls = lsScores();
+  for (const [id, e] of Object.entries(ls)) mergeRec(id, await decryptRec(e));
+  render(); refreshScoreModal();
+  if (cloudOn()) await syncCloud(); else setSync('local');
+}
+let syncing = false;
+async function syncCloud(){
+  if (!cloudOn() || !curKid || syncing) return;
+  syncing = true;
+  const quiet = Object.keys(persistTimers).length > 0;
+  if (!quiet) setSync('syncing');
+  try {
+    const j = await cloud('list');
+    let changed = false;
+    for (const e of (j.recs || [])) if (mergeRec(e.id, await decryptRec(e))) changed = true;
+    const ls = lsScores();
+    const pend = Object.entries(ls).filter(([id, e]) => !e.synced).map(([id, e]) => ({id, kid:e.kid, iv:e.iv, ct:e.ct, t:e.t}));
+    if (pend.length) {
+      await cloud('put', {recs: pend});
+      const l2 = lsScores(); pend.forEach(p => { if (l2[p.id] && l2[p.id].t === p.t) l2[p.id].synced = true; }); lsScoresSet(l2);
+    }
+    if (!Object.keys(persistTimers).length) setSync('ok');
+    if (changed && session) { render(); refreshScoreModal(); }
+  } catch(e) { setSync('err', e.message); }
+  syncing = false;
+}
+function schedulePersist(id){
+  clearTimeout(persistTimers[id]);
+  setSync('saving');
+  persistTimers[id] = setTimeout(() => persist(id), 400);
+}
+function flushPersist(){ Object.keys(persistTimers).forEach(id => { clearTimeout(persistTimers[id]); persist(id); }); }
+async function persist(id){
+  delete persistTimers[id];
+  const rec = scoreRecs[id]; if (!rec || !curKid) return;
+  const e = await encryptRec(rec);
+  const ls = lsScores(); ls[id] = Object.assign({}, e, {synced:false});
+  if (!lsScoresSet(ls)) { setSync('full'); }
+  if (!cloudOn()) { if (!Object.keys(persistTimers).length) setSync(syncInfo.state==='full'?'full':'local'); render(); return; }
+  try {
+    await cloud('put', {recs: [Object.assign({id}, e)]});
+    const l2 = lsScores(); if (l2[id] && l2[id].t === e.t) { l2[id].synced = true; lsScoresSet(l2); }
+    if (!Object.keys(persistTimers).length) setSync('ok');
+  } catch(err) { setSync('err', err.message); }
+}
+window.addEventListener('beforeunload', e => { if (Object.keys(persistTimers).length) { flushPersist(); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('online', () => { if (session) syncCloud(); });
+
+// ---------- Score maths ----------
+function rubStats(rec, r){
+  const vals = r.criteria.map(c => rec && rec.sc ? rec.sc[r.id + '.' + c.id] : undefined);
+  const nums = vals.filter(v => typeof v === 'number');
+  const done = vals.filter(v => v !== undefined).length;
+  const sum = nums.reduce((a, b) => a + b, 0);
+  return {sum, mean: nums.length ? sum / nums.length : null, n: nums.length, done, total: r.criteria.length};
+}
+function totalStats(rec){
+  let sum = 0, n = 0, done = 0, total = 0;
+  RUBRICS.forEach(r => { const s = rubStats(rec, r); sum += s.sum; n += s.n; done += s.done; total += s.total; });
+  return {sum, mean: n ? sum / n : null, done, total};
+}
+const fmt = v => v == null ? '–' : (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') ;
+const recsFor = (c, s) => Object.values(scoreRecs).filter(r => r.c === c && r.s === s && totalStats(r).done > 0);
+function avgOf(list){ const v = list.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+function myRec(c, s){ return Object.values(scoreRecs).find(r => r.c === c && r.s === s && r.g.toLowerCase() === me().toLowerCase()); }
+const myUnpublished = () => Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase() && (!data.scores[id] || (data.scores[id].t || 0) < r.t));
+
 // ---------- Render ----------
+function mediaHtml(v, s){
+  if (v && v.type === 'youtube' && ytId(v.url)) {
+    const id = ytId(v.url);
+    return `<div class="video" data-yt="${id}"><img loading="lazy" alt="Video thumbnail for ${esc(s.name)}" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"><div class="play"><span></span></div></div>`;
+  } else if (v && v.type === 'file') {
+    return `<div class="video" data-file="${esc(s.id)}"><div class="play"><span></span></div></div>`;
+  }
+  return `<div class="empty">No video yet</div>`;
+}
+function questionHtml(chap, withAdmin){
+  const q = chap.question || {};
+  const vocab = (q.vocab || []).map(w => `<span>${esc(w)}</span>`).join('');
+  if (!q.prompt && !vocab && !withAdmin) return '';
+  return `<div class="qbox"><div class="qlabel"><span>Question for class</span>${withAdmin ? '<button class="btn small" data-act="editQuestion">Edit question</button>' : ''}</div>
+    ${q.prompt ? `<p>${esc(q.prompt)}</p>` : '<p class="hint">No question yet.</p>'}
+    ${vocab ? `<div class="hint" style="margin:8px 0 0">Vocabulary to use:</div><div class="vocab">${vocab}</div>` : ''}
+    ${data.assessmentFormat && q.prompt ? `<p class="hint">${esc(data.assessmentFormat)}</p>` : ''}</div>`;
+}
 function render(){
   if(!session || !data) return;
   document.title = data.siteTitle || 'Private Portfolio';
   $('#siteTitle').textContent = document.title;
   $('#who').innerHTML = esc(session.username) + '<span class="role">' + esc(session.role) + '</span>';
   $('#draftBanner').classList.toggle('hidden', !(isAdmin() && isDraft));
+  $('#staleBanner').classList.toggle('hidden', !(isAdmin() && isDraft && staleDraft));
   if(!data.chapters.find(c=>c.id===currentChap)) currentChap = data.chapters[0]?.id || null;
+
+  // staff without Google Sheet sync: remind them to send their scores
+  const pend = (!cloudOn() && curKid) ? myUnpublished().length : 0;
+  $('#scoreBanner').classList.toggle('hidden', !pend || isAdmin());
+  if (pend) $('#scoreBannerText').innerHTML = `<b>${pend} score sheet${pend>1?'s':''} saved in this browser only.</b> Click <b>Export my scores</b> and send the file to an admin so they can publish it.`;
 
   $('#nav').innerHTML = data.chapters.map(c => {
     const n = data.students.filter(s => (data.videos[c.id]||{})[s.id]).length;
-    return `<button class="chap ${c.id===currentChap?'active':''}" data-chap="${c.id}">${esc(c.title)}<span class="count">${n}/${data.students.length}</span></button>`;
+    return `<button class="chap ${c.id===currentChap?'active':''}" data-chap="${esc(c.id)}">${esc(c.title)}<span class="count">${n}/${data.students.length}</span></button>`;
   }).join('') + (isAdmin() ? `<div class="navfoot">
       <button class="btn small" data-act="addChapter">+ Add chapter</button>
       <button class="btn small" data-act="students">Manage students</button>
@@ -259,6 +598,7 @@ function render(){
 
   const chap = data.chapters.find(c=>c.id===currentChap);
   $('#chapTitle').textContent = chap ? chap.title : 'No chapters yet';
+  $('#sumBtn').classList.toggle('hidden', !chap);
   $('#chapAdmin').innerHTML = (isAdmin() && chap) ? `
     <button class="btn small" data-act="renameChapter">Rename</button>
     <button class="btn small" data-act="moveChapter" data-dir="-1">↑</button>
@@ -266,28 +606,29 @@ function render(){
     <button class="btn small danger" data-act="deleteChapter">Delete chapter</button>` : '';
 
   const grid = $('#grid');
+  $('#qbox').innerHTML = chap ? questionHtml(chap, isAdmin()) : '';
   if(!chap){ grid.innerHTML = ''; return; }
   if(!data.students.length){ grid.innerHTML = `<p class="hint">No students yet.${isAdmin()?' Use “Manage students” to add one.':''}</p>`; return; }
   grid.innerHTML = data.students.map(s => {
     const v = (data.videos[chap.id]||{})[s.id];
-    let media, src = '';
-    if (v && v.type === 'youtube' && ytId(v.url)) {
-      const id = ytId(v.url);
-      media = `<div class="video" data-yt="${id}"><img loading="lazy" alt="Video thumbnail for ${esc(s.name)}" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"><div class="play"><span></span></div></div>`;
-      src = `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
-    } else if (v && v.type === 'file') {
-      media = `<div class="video" data-file="${s.id}"><div class="play"><span></span></div></div>`;
-      src = esc(v.name || v.url);
-    } else {
-      media = `<div class="empty">No video yet</div>`;
-    }
+    let src = '';
+    if (v && v.type === 'youtube' && ytId(v.url)) src = `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
+    else if (v && v.type === 'file') src = esc(v.name || v.url);
     const channel = s.channel ? `<a href="${esc(s.channel)}" target="_blank" rel="noopener noreferrer">Channel ↗</a>` : '';
     const foot = isAdmin()
       ? `<div class="foot"><span class="src">${src}</span>
-           <button class="btn small" data-act="editVideo" data-stu="${s.id}">${v?'Change':'Add video'}</button>
-           ${v?`<button class="btn small danger" data-act="removeVideo" data-stu="${s.id}">Remove</button>`:''}</div>`
+           <button class="btn small" data-act="editVideo" data-stu="${esc(s.id)}">${v?'Change':'Add video'}</button>
+           ${v?`<button class="btn small danger" data-act="removeVideo" data-stu="${esc(s.id)}">Remove</button>`:''}</div>`
       : (src ? `<div class="foot"><span class="src">${src}</span></div>` : '');
-    return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${media}${foot}</div>`;
+    // score summary (average across graders)
+    const recs = recsFor(chap.id, s.id);
+    const nums = RUBRICS.map(r => `<span>${r.short} <b>${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</b></span>`).join('');
+    const mine = myRec(chap.id, s.id), mt = mine ? totalStats(mine) : null;
+    const chip = !mt || !mt.done ? '<span class="chip">Not scored by you</span>'
+               : mt.done === mt.total ? '<span class="chip ok">✓ You scored</span>' : `<span class="chip part">You: ${mt.done}/${mt.total}</span>`;
+    const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}<span class="hint" style="margin:0">${recs.length} grader${recs.length===1?'':'s'}</span></div>${chip}
+        <button class="btn small primary" data-score="${esc(s.id)}">${mt && mt.done ? 'Edit score' : 'Score'}</button></div>` : '';
+    return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${mediaHtml(v, s)}${foot}${scorebar}</div>`;
   }).join('');
 }
 
@@ -319,11 +660,15 @@ document.addEventListener('click', e => {
   if (fv) return playFile(fv);
   const ch = e.target.closest('[data-chap]');
   if (ch) { currentChap = ch.dataset.chap; render(); window.scrollTo({top:0}); return; }
+  const sb = e.target.closest('[data-score]');
+  if (sb && session) return openScore(sb.dataset.score);
+  const sc = e.target.closest('[data-sc]');
+  if (sc && session) return ({summary: scoreSummary, exportMine: exportMyScores}[sc.dataset.sc] || (()=>{}))();
   const btn = e.target.closest('[data-act]');
   if (!btn || !isAdmin()) return;
   ({
     addChapter, renameChapter, deleteChapter, students: manageStudents, users: manageUsers,
-    settings: siteSettings, export: exportData, discard: discardDraft,
+    settings: siteSettings, export: exportData, discard: discardDraft, editQuestion,
     moveChapter: () => moveChapter(+btn.dataset.dir),
     editVideo: () => editVideo(btn.dataset.stu),
     removeVideo: () => removeVideo(btn.dataset.stu)
@@ -335,7 +680,7 @@ function modal(html, onOk, okLabel='Save', opts={}){
   const root = $('#modalRoot');
   root.innerHTML = `<div class="overlay"><form class="modal">${html}
     <div class="err" id="mErr"></div>
-    <div class="actions">${opts.noCancel?'':'<button type="button" class="btn" data-x>Cancel</button>'}${onOk?`<button class="btn ${opts.danger?'danger':'primary'}" type="submit">${okLabel}</button>`:''}</div></form></div>`;
+    <div class="actions">${opts.noCancel?'':`<button type="button" class="btn" data-x>${opts.cancelLabel||'Cancel'}</button>`}${onOk?`<button class="btn ${opts.danger?'danger':'primary'}" type="submit">${okLabel}</button>`:''}</div></form></div>`;
   const form = root.querySelector('form');
   const close = () => root.innerHTML = '';
   root.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
@@ -349,10 +694,144 @@ function modal(html, onOk, okLabel='Save', opts={}){
     if (err) { form.querySelector('#mErr').textContent = err; return; }
     if (root.querySelector('form') === form) close();
   });
-  const first = form.querySelector('input,select'); if (first) first.focus();
+  const first = form.querySelector('input,select,textarea'); if (first) first.focus();
   return form;
 }
 const confirmBox = (msg, fn) => modal(`<h3>Are you sure?</h3><p>${msg}</p>`, fn, 'Delete', {danger:true});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalRoot').innerHTML) closeAnyModal(); });
+function closeAnyModal(){ if ($('#scoreModal')) flushPersist(); $('#modalRoot').innerHTML = ''; }
+
+// ---------- Scoring ----------
+let scoreView = null;   // {chap, stu, myId, viewId, tab}
+async function openScore(stuId){
+  const chap = data.chapters.find(c => c.id === currentChap), stu = data.students.find(s => s.id === stuId);
+  if (!chap || !stu) return;
+  if (!curKid) { modal('<h3>Scoring is not set up yet</h3><p>An admin needs to sign in once and export data.js.</p>', () => {}, 'OK', {noCancel:true}); return; }
+  const myId = await recId(chap.id, stu.id, me());
+  scoreView = {chap, stu, myId, viewId: myId, tab: (scoreView && scoreView.tab) || RUBRICS[0].id};
+  const v = (data.videos[chap.id]||{})[stu.id];
+  $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="scoreModal" role="dialog" aria-label="Score ${esc(stu.name)}">
+    <div class="shead"><h3>${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
+      <label style="margin:0">Showing</label><select id="gsel"></select>
+      <button class="btn" data-close>Done</button></div>
+    <div class="sbody">
+      <div class="sleft">${mediaHtml(v, stu)}<div style="height:12px"></div>${questionHtml(chap, false) || '<p class="hint">No question for this chapter.</p>'}</div>
+      <div class="sright"><div class="tabs" id="stabs"></div><div id="scrit"></div>
+        <label for="scm">Comments for this rubric</label><textarea id="scm" placeholder="Optional"></textarea>
+        <div class="stats" id="sstats"></div></div>
+    </div>
+    <div class="sfoot"><span class="sync"></span><span class="hint" style="margin:0">Scores save automatically. Click a selected level again to clear it.</span></div>
+  </div></div>`;
+  setSync(syncInfo.state, syncInfo.msg);
+  const root = $('#modalRoot');
+  root.querySelector('[data-close]').onclick = closeAnyModal;
+  root.querySelector('.overlay').addEventListener('mousedown', e => { if (e.target.classList.contains('overlay')) closeAnyModal(); });
+  $('#gsel').onchange = e => { scoreView.viewId = e.target.value; drawScore(); };
+  $('#scm').addEventListener('input', e => {
+    if (scoreView.viewId !== scoreView.myId) return;
+    const rec = ensureMine(); rec.cm ||= {}; rec.cm[scoreView.tab] = e.target.value; rec.t = Date.now();
+    schedulePersist(scoreView.myId);
+  });
+  drawScore();
+}
+function ensureMine(){
+  const {chap, stu, myId} = scoreView;
+  return scoreRecs[myId] ||= {c: chap.id, s: stu.id, g: me(), sc: {}, cm: {}, t: 0};
+}
+function refreshScoreModal(){ if ($('#scoreModal') && scoreView) drawScore(true); }
+function drawScore(keepComment){
+  const {chap, stu, myId, viewId, tab} = scoreView;
+  // grader selector
+  const others = Object.entries(scoreRecs).filter(([id, r]) => id !== myId && r.c === chap.id && r.s === stu.id && totalStats(r).done > 0);
+  const opts = [`<option value="${myId}">My scores (${esc(me())})</option>`].concat(others.map(([id, r]) => `<option value="${id}">${esc(r.g)} (view only)</option>`));
+  const gsel = $('#gsel'); gsel.innerHTML = opts.join(''); gsel.value = scoreRecs[viewId] || viewId === myId ? viewId : myId;
+  if (gsel.value !== viewId) scoreView.viewId = gsel.value;
+  const rec = scoreRecs[scoreView.viewId], edit = scoreView.viewId === myId;
+  $('#stabs').innerHTML = RUBRICS.map(r => { const st = rubStats(rec, r);
+    return `<button type="button" data-tab="${r.id}" class="${r.id===tab?'on':''}">${esc(r.name)}<small>${st.done}/${st.total} · mean ${fmt(st.mean)}</small></button>`; }).join('');
+  $('#stabs').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { scoreView.tab = b.dataset.tab; drawScore(); });
+  const R = RUBRICS.find(r => r.id === tab);
+  $('#scrit').innerHTML = R.criteria.map(c => {
+    const key = R.id + '.' + c.id, val = rec && rec.sc ? rec.sc[key] : undefined;
+    return `<div class="crit"><div class="cname">${esc(c.name)}</div>${c.sub ? `<div class="csub">${esc(c.sub)}</div>` : ''}
+      <div class="levels ${edit?'':'ro'}">${LEVELS.map(L => `<button type="button" data-k="${key}" data-v="${L.v}" class="${val===L.v?'on':''}" title="${esc(levelText(c, L.v))}" ${edit?'':'disabled'}>${L.v==='NA'?'N/A':L.v}<small>${L.v==='NA'?'':L.l}</small></button>`).join('')}</div>
+      <div class="desc ${val===undefined?'none':''}">${val===undefined ? (edit ? 'Not scored yet. Hover over a level to read its description.' : 'Not scored.') : esc(levelText(c, val))}</div></div>`;
+  }).join('');
+  $('#scrit').querySelectorAll('[data-k]').forEach(b => {
+    b.onclick = () => {
+      if (scoreView.viewId !== scoreView.myId) return;
+      const r = ensureMine(); const v = b.dataset.v === 'NA' ? 'NA' : +b.dataset.v;
+      if (r.sc[b.dataset.k] === v) delete r.sc[b.dataset.k]; else r.sc[b.dataset.k] = v;
+      r.t = Date.now(); schedulePersist(scoreView.myId); drawScore(true); render();
+    };
+  });
+  const cm = $('#scm');
+  if (!keepComment || document.activeElement !== cm) cm.value = (rec && rec.cm && rec.cm[tab]) || '';
+  cm.readOnly = !edit;
+  const st = rubStats(rec, R), tot = totalStats(rec);
+  $('#sstats').innerHTML = `<span>${esc(R.name)}: score <b>${st.sum}</b>, mean <b>${fmt(st.mean)}</b> (${st.done}/${st.total} rated)</span>
+    <span>All three rubrics: total <b>${tot.sum}</b>, mean <b>${fmt(tot.mean)}</b> (${tot.done}/${tot.total})</span>
+    ${rec && rec.t ? `<span>Last change ${new Date(rec.t).toLocaleString()}</span>` : ''}`;
+}
+
+function scoreSummary(){
+  const chap = data.chapters.find(c => c.id === currentChap); if (!chap) return;
+  const rows = data.students.map(s => {
+    const recs = recsFor(chap.id, s.id);
+    return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</td>`).join('')}
+      <td class="n"><b>${fmt(avgOf(recs.map(x => totalStats(x).mean)))}</b></td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}</td></tr>`;
+  }).join('');
+  const f = modal(`<h3>Score summary — ${esc(chap.title)}</h3>
+    <p class="hint">Means on the 0–4 scale (N/A not counted), averaged across graders.</p>
+    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n">${r.short}</th>`).join('')}<th class="n">Overall</th><th>Graders</th></tr>${rows}</table></div>
+    <div class="seg" style="margin-top:14px;flex-wrap:wrap">
+      <button type="button" class="btn small" data-csv>Download all scores (CSV, every chapter)</button>
+      <button type="button" class="btn small" data-mine>Export my scores</button>
+      ${isAdmin() ? '<button type="button" class="btn small" data-imp>Import scores files</button>' : ''}
+    </div>
+    <p class="hint">${cloudOn() ? 'Google Sheet sync is on: everyone’s scores appear here automatically.' : 'Google Sheet sync is off: each grader’s scores stay in their own browser until they export them and an admin imports them and exports data.js.'}</p>
+    <input type="file" id="impFile" accept=".json,application/json" multiple class="hidden">`, null, '', {cancelLabel:'Close'});
+  f.querySelector('[data-csv]').onclick = downloadCsv;
+  f.querySelector('[data-mine]').onclick = exportMyScores;
+  const imp = f.querySelector('[data-imp]');
+  if (imp) { imp.onclick = () => f.querySelector('#impFile').click(); f.querySelector('#impFile').onchange = e => importScores(e.target.files); }
+}
+function csvCell(v){ v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function downloadCsv(){
+  const head = ['Chapter','Student','Grader','Last updated'];
+  RUBRICS.forEach(r => { r.criteria.forEach(c => head.push(r.short + ': ' + c.name)); head.push(r.short + ' score', r.short + ' mean', r.short + ' comments'); });
+  head.push('Total score', 'Total mean');
+  const lines = [head.map(csvCell).join(',')];
+  data.chapters.forEach(ch => data.students.forEach(s => {
+    Object.values(scoreRecs).filter(r => r.c === ch.id && r.s === s.id && totalStats(r).done).sort((a, b) => a.g.localeCompare(b.g)).forEach(r => {
+      const row = [ch.title, s.name, r.g, new Date(r.t).toLocaleString()];
+      RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(r.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(r, R); row.push(st.n ? st.sum : '', fmt(st.mean).replace('–',''), (r.cm && r.cm[R.id]) || ''); });
+      const t = totalStats(r); row.push(t.sum, fmt(t.mean).replace('–',''));
+      lines.push(row.map(csvCell).join(','));
+    });
+  }));
+  download('﻿' + lines.join('\r\n'), 'scores-' + new Date().toISOString().slice(0,10) + '.csv', 'text/csv');
+}
+async function exportMyScores(){
+  flushPersist();
+  const mine = Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase());
+  if (!mine.length) { modal('<h3>No scores yet</h3><p>You have not scored any videos yet.</p>', () => {}, 'OK', {noCancel:true}); return; }
+  const recs = {}; for (const [id, r] of mine) recs[id] = await encryptRec(r);
+  download(JSON.stringify({format:'svp-scores-v1', from: me(), recs}), 'scores-' + me() + '-' + new Date().toISOString().slice(0,10) + '.json', 'application/json');
+  modal(`<h3>Scores file downloaded</h3><p>The file is encrypted, so it is safe to email. Send it to an admin, who will import it (Score summary → Import scores files) and then export data.js.</p>`, () => {}, 'OK', {noCancel:true});
+}
+async function importScores(files){
+  let n = 0, bad = 0;
+  for (const f of files) {
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.format !== 'svp-scores-v1') { bad++; continue; }
+      for (const [id, e] of Object.entries(j.recs || {})) { const r = await decryptRec(e); if (!r) { bad++; continue; } if (mergeRec(id, r)) { n++; await persist(id); } }
+    } catch(x) { bad++; }
+  }
+  render();
+  modal(`<h3>Import finished</h3><p>${n} new or updated score sheet${n===1?'':'s'} imported.${bad ? ` ${bad} item(s) could not be read (wrong site, or made before a user was removed).` : ''}</p><p>Click <b>Export data.js</b> and upload it so everyone sees these scores.</p>`, () => {}, 'OK', {noCancel:true});
+}
 
 // ---------- Chapters ----------
 function addChapter(){
@@ -367,6 +846,17 @@ function renameChapter(){
     const t = f.t.value.trim(); if(!t) return 'Title is required.'; c.title = t; await save();
   });
 }
+function editQuestion(){
+  const c = data.chapters.find(x=>x.id===currentChap); const q = c.question || {};
+  modal(`<h3>Question — ${esc(c.title)}</h3>
+    <label>Question</label><textarea name="q" rows="5">${esc(q.prompt||'')}</textarea>
+    <label>Vocabulary (separate with commas)</label><textarea name="v" rows="3">${esc((q.vocab||[]).join(', '))}</textarea>
+    <p class="hint">The assessment format line under every question is set in Site settings.</p>`, async f => {
+      const prompt = f.q.value.trim(), vocab = f.v.value.split(',').map(s => s.trim()).filter(Boolean);
+      if (prompt || vocab.length) c.question = {prompt, vocab}; else delete c.question;
+      await save();
+  });
+}
 function moveChapter(dir){
   const i = data.chapters.findIndex(x=>x.id===currentChap), j = i + dir;
   if (j<0 || j>=data.chapters.length) return;
@@ -374,7 +864,7 @@ function moveChapter(dir){
 }
 function deleteChapter(){
   const c = data.chapters.find(x=>x.id===currentChap);
-  confirmBox(`Delete <b>${esc(c.title)}</b> and all of its videos?`, async () => {
+  confirmBox(`Delete <b>${esc(c.title)}</b> and all of its videos and scores?`, async () => {
     data.chapters = data.chapters.filter(x=>x.id!==c.id); delete data.videos[c.id]; currentChap = null; await save();
   });
 }
@@ -382,9 +872,9 @@ function deleteChapter(){
 // ---------- Students ----------
 function manageStudents(){
   const rows = data.students.map((s,i) => `<tr><td>${esc(s.name)}</td><td>
-      <button type="button" class="btn small" data-se="${s.id}">Edit</button>
+      <button type="button" class="btn small" data-se="${esc(s.id)}">Edit</button>
       <button type="button" class="btn small" data-su="${i}" ${i?'':'disabled'}>↑</button>
-      <button type="button" class="btn small danger" data-sd="${s.id}">Delete</button></td></tr>`).join('');
+      <button type="button" class="btn small danger" data-sd="${esc(s.id)}">Delete</button></td></tr>`).join('');
   const f = modal(`<h3>Students</h3><p class="hint">Students appear in every chapter.</p>
     <table class="list">${rows || '<tr><td>No students yet.</td></tr>'}</table>
     <label>Add a student</label><input type="text" name="n" placeholder="Full name">
@@ -426,8 +916,8 @@ function editVideo(stuId){
     <div class="seg"><button type="button" class="btn" data-m="youtube">YouTube link</button><button type="button" class="btn" data-m="file">Upload from computer</button></div>
     <div data-pane="youtube"><label>YouTube URL</label><input type="url" name="yt" placeholder="https://www.youtube.com/watch?v=..." value="${cur&&cur.type==='youtube'?esc(cur.url):''}">
       <p class="hint">Recommended. Set the video to <b>Unlisted</b> on YouTube so it can't be found by search.</p></div>
-    <div data-pane="file"><label>Video file (.mp4 / .webm, under ~90 MB)</label><input type="file" name="file" accept="video/mp4,video/webm,video/*">
-      <p class="hint">The file is encrypted in your browser and downloaded as <code>.enc</code>. Upload that .enc file into the <b>videos</b> folder on GitHub, then export data.js. Never upload the original video.</p>
+    <div data-pane="file"><label>Video file (.mp4 / .webm, 25 MB or less)</label><input type="file" name="file" accept="video/mp4,video/webm,video/*">
+      <p class="hint">The file is encrypted in your browser and downloaded as <code>.enc</code>. Upload that .enc file into the <b>videos</b> folder on GitHub, then export data.js. Never upload the original video. GitHub's website only accepts files up to 25 MB; use YouTube for longer videos.</p>
       ${cur&&cur.type==='file'?`<p class="hint">Current: <code>${esc(cur.url)}</code></p>`:''}</div>`, async form => {
       if (mode === 'youtube') {
         const url = form.yt.value.trim();
@@ -436,7 +926,7 @@ function editVideo(stuId){
       } else {
         const file = form.file.files[0];
         if (!file) { if (cur && cur.type==='file') return; return 'Choose a video file.'; }
-        if (file.size > 95*1024*1024) return 'File is too large for GitHub (keep it under ~90 MB).';
+        if (file.size > 25*1024*1024 - 64) return 'File is too large: GitHub\'s website accepts files up to 25 MB. Use a YouTube link instead.';
         const encName = uid('v') + '.enc';
         const fileRaw = rand(32), fileKey = await importKey(fileRaw), iv = rand(12);
         const ct = new Uint8Array(await subtle.encrypt({name:'AES-GCM', iv}, fileKey, await file.arrayBuffer()));
@@ -459,10 +949,10 @@ function removeVideo(stuId){
 
 // ---------- Users ----------
 function manageUsers(){
-  const rows = data.users.map(u => `<tr><td>${esc(u.username)} <span class="role">${u.role}</span>${u.needsReset?'<span class="tag">needs new password</span>':''}</td><td>
+  const rows = data.users.map(u => `<tr><td>${esc(u.username)} <span class="role">${esc(u.role)}</span>${u.needsReset?'<span class="tag">needs new password</span>':''}</td><td>
      <button type="button" class="btn small" data-up="${esc(u.username)}">${u.needsReset?'Set password':'Reset password'}</button>
      ${u.username===session.username?'':`<button type="button" class="btn small danger" data-ud="${esc(u.username)}">Remove</button>`}</td></tr>`).join('');
-  const f = modal(`<h3>Users</h3><p class="hint">Admins can edit everything. Staff can only view.</p>
+  const f = modal(`<h3>Users</h3><p class="hint">Admins can edit everything and score. Staff can view and score.</p>
     <table class="list">${rows}</table>
     <label>New username</label><input type="text" name="u" autocomplete="off">
     <label>Password (at least 10 characters)</label><input type="password" name="p" autocomplete="new-password">
@@ -486,37 +976,72 @@ function setPassword(user){
     delete user.needsReset; await save(); setTimeout(manageUsers);
   });
 }
-// Removing a user changes the site key, so the removed person's old password stops working
-// even against old copies. Other users then need a new password from the admin.
+// Removing a user changes the site key and the score key, so the removed person can't open
+// any data.js published afterwards. Other users then need a new password from the admin.
 function removeUser(name){
   modal(`<h3>Remove ${esc(name)}?</h3>
-    <p>For security, the site key will be changed so ${esc(name)} can't unlock it any more. After this, <b>every other user</b> needs a new password (you'll set them in Manage users).</p>
+    <p>For security, the site key will be changed so ${esc(name)} can't unlock new versions of the site. After this, <b>every other user</b> needs a new password (you'll set them in Manage users).</p>
+    ${cloudOn() ? `<p class="hint">Google Sheet sync is on: also change the sync token afterwards (Site settings and the Apps Script's TOKEN property), because ${esc(name)} knows the current one.</p>` : ''}
     <label>Your password (to confirm)</label><input type="password" name="p" autocomplete="current-password" required>`, async f => {
       const myH = await userHash(session.username), mine = entries.find(e => e.h === myH);
       try { await open_(await deriveKek(f.p.value, unb64(mine.salt), vault.iter || ITER), mine.iv, mine.wk); }
       catch(e) { return 'Your password is incorrect.'; }
       const target = data.users.find(u => u.username === name);
       if (target.role === 'admin' && data.users.filter(u => u.role==='admin').length < 2) return 'You cannot remove the last admin.';
+      flushPersist();
       data.users = data.users.filter(u => u.username !== name);
       rawKey = rand(32); dataKey = await importKey(rawKey);
       entries = [await makeEntry(session.username, f.p.value, rawKey)];
       data.users.forEach(u => { if (u.username !== session.username) u.needsReset = true; });
+      // new score key: re-encrypt every score sheet with it
+      if (data.scoreKeys) { data.scoreKeys.push({kid: uid('k'), k: b64(rand(32))}); await initScoreKeys(); await reencryptScores(); }
       store.sset(SESSION_KEY, JSON.stringify({u: session.username, k: b64(rawKey)}));
       await save(); setTimeout(manageUsers);
     }, 'Remove user', {danger:true});
 }
+async function reencryptScores(){
+  const ls = {}, up = [];
+  for (const [id, r] of Object.entries(scoreRecs)) { const e = await encryptRec(r); ls[id] = Object.assign({}, e, {synced:false}); up.push(Object.assign({id}, e)); }
+  lsScoresSet(ls);
+  if (cloudOn() && up.length) { try { await cloud('put', {recs: up, force: true}); Object.values(ls).forEach(e => e.synced = true); lsScoresSet(ls); } catch(e) { setSync('err', e.message); } }
+}
 
 // ---------- Settings / export ----------
 function siteSettings(){
-  modal(`<h3>Site settings</h3><label>Site title (shown after sign-in)</label><input type="text" name="t" value="${esc(data.siteTitle||'')}">
-    <label>Sign-in page title (visible to anyone)</label><input type="text" name="lt" value="${esc(vault.title||'')}">`, async f => {
+  const c = data.cloud || {};
+  const f = modal(`<h3>Site settings</h3><label>Site title (shown after sign-in)</label><input type="text" name="t" value="${esc(data.siteTitle||'')}">
+    <label>Sign-in page title (visible to anyone)</label><input type="text" name="lt" value="${esc(vault.title||'')}">
+    <label>Assessment format (shown under every question)</label><textarea name="af" rows="3">${esc(data.assessmentFormat||'')}</textarea>
+    <h3 style="margin-top:18px">Google Sheet sync for scores</h3>
+    <p class="hint">Optional. When this is on, every score saves to your Google Sheet right away and everyone sees it. Without it, scores stay in each grader's browser until they export them. Setup steps are in the README.</p>
+    <label>Web app URL</label><input type="url" name="cu" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
+    <label>Sync token (same as TOKEN in the Apps Script)</label><input type="text" name="ct" value="${esc(c.token||'')}" autocomplete="off">
+    <button type="button" class="btn small" data-test style="margin-top:8px">Test connection</button> <span class="hint" id="testOut"></span>`, async f => {
       if (f.t.value.trim()) data.siteTitle = f.t.value.trim();
       vault.title = f.lt.value.trim() || 'Private Portfolio';
+      data.assessmentFormat = f.af.value.trim();
+      const url = f.cu.value.trim(), token = f.ct.value.trim();
+      if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return 'The web app URL should start with https://script.google.com/';
+      if (url && token.length < 16) return 'Use a sync token of at least 16 characters.';
+      data.cloud = url ? {url, token} : null;
       await save();
+      if (cloudOn()) syncCloud(); else setSync('local');
     });
+  f.querySelector('[data-test]').onclick = async () => {
+    const out = f.querySelector('#testOut'); out.textContent = 'Testing…';
+    const saved = data.cloud; data.cloud = {url: f.cu.value.trim(), token: f.ct.value.trim()};
+    try { const j = await cloud('list'); out.textContent = '✓ Connected (' + (j.recs||[]).length + ' score records stored)'; }
+    catch(e) { out.textContent = '✗ ' + e.message; }
+    data.cloud = saved;
+  };
 }
-function exportData(){
-  const txt = '// Encrypted site data. Safe to upload: it can only be read after signing in.\nwindow.SITE_DATA = ' + JSON.stringify(vault) + ';\n';
+async function exportData(){
+  flushPersist();
+  data.scores = {};
+  Object.entries(scoreRecs).forEach(([id, r]) => { if (totalStats(r).done || (r.cm && Object.values(r.cm).some(Boolean))) data.scores[id] = r; });
+  await save();
+  const out = Object.assign({}, vault); delete out.base;
+  const txt = '// Encrypted site data. Safe to upload: it can only be read after signing in.\nwindow.SITE_DATA = ' + JSON.stringify(out) + ';\n';
   download(txt, 'data.js', 'text/javascript');
   const pending = data.users.filter(u => u.needsReset).map(u => esc(u.username));
   modal(`<h3>data.js downloaded</h3>
@@ -526,10 +1051,10 @@ function exportData(){
     <li>Click <b>Add file → Upload files</b> and drop in the new <b>data.js</b> (it replaces the old one).</li>
     <li>If you uploaded videos, also upload their <b>.enc</b> files into the <b>videos</b> folder.</li>
     <li>Commit. The site updates in about a minute.</li></ol>
-    <p class="hint">Once it's live, click “Discard changes” to clear the local draft.</p>`, () => {}, 'OK', {noCancel:true});
+    <p class="hint">This file also contains a snapshot of all scores (${Object.keys(data.scores).length} score sheets). Once the new version is live, your local draft is cleared automatically the next time you open the site.</p>`, () => {}, 'OK', {noCancel:true});
 }
 function discardDraft(){
-  modal(`<h3>Discard local changes?</h3><p>This reloads the published data.js and signs you out. Export first if you want to keep your edits.</p>`, () => {
+  modal(`<h3>Discard local changes?</h3><p>This reloads the published data.js and signs you out. Export first if you want to keep your edits. Scores are not affected.</p>`, () => {
     store.del(DRAFT_KEY); store.sdel(SESSION_KEY); location.reload();
   }, 'Discard', {danger:true});
 }
