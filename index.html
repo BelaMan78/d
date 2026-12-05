@@ -354,6 +354,7 @@ const blobCache = {};     // decrypted uploaded videos: url -> objectURL
 
 // scores
 let scoreRecs = {};       // id -> {c, s, g, sc:{'ia.topic':4,...}, cm:{ia:'',...}, t}
+let videoRecs = {};       // id -> {kind:'v', c, s, g (who changed it), v (video or null = removed), t}
 let scoreKeys = {}, curKid = null;
 const persistTimers = {};
 let pollTimer = null, syncInfo = {state:'', msg:''};
@@ -420,7 +421,7 @@ $('#loginForm').addEventListener('submit', async e => {
 function logout(){
   flushPersist();
   clearInterval(pollTimer);
-  session = null; data = null; rawKey = dataKey = null; entries = []; scoreRecs = {}; scoreKeys = {}; curKid = null;
+  session = null; data = null; rawKey = dataKey = null; entries = []; scoreRecs = {}; videoRecs = {}; scoreKeys = {}; curKid = null;
   store.sdel(SESSION_KEY);
   Object.values(blobCache).forEach(u => URL.revokeObjectURL(u));
   Object.keys(blobCache).forEach(k => delete blobCache[k]);
@@ -455,8 +456,9 @@ async function decryptRec(e){
 }
 function mergeRec(id, r){
   if (!r || !r.c) return false;
-  const cur = scoreRecs[id];
-  if (!cur || (r.t || 0) > (cur.t || 0)) { scoreRecs[id] = r; return true; }
+  const m = r.kind === 'v' ? videoRecs : scoreRecs;
+  const cur = m[id];
+  if (!cur || (r.t || 0) > (cur.t || 0)) { m[id] = r; return true; }
   return false;
 }
 const lsScores = () => { try { return JSON.parse(store.get(SCORE_LS) || '{}') || {}; } catch(e){ return {}; } };
@@ -519,7 +521,7 @@ function schedulePersist(id){
 function flushPersist(){ Object.keys(persistTimers).forEach(id => { clearTimeout(persistTimers[id]); persist(id); }); }
 async function persist(id){
   delete persistTimers[id];
-  const rec = scoreRecs[id]; if (!rec || !curKid) return;
+  const rec = scoreRecs[id] || videoRecs[id]; if (!rec || !curKid) return;
   const e = await encryptRec(rec);
   const ls = lsScores(); ls[id] = Object.assign({}, e, {synced:false});
   if (!lsScoresSet(ls)) { setSync('full'); }
@@ -550,17 +552,46 @@ const fmt = v => v == null ? '–' : (Math.round(v * 100) / 100).toFixed(2).repl
 const recsFor = (c, s) => Object.values(scoreRecs).filter(r => r.c === c && r.s === s && totalStats(r).done > 0);
 function avgOf(list){ const v = list.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function myRec(c, s){ return Object.values(scoreRecs).find(r => r.c === c && r.s === s && r.g.toLowerCase() === me().toLowerCase()); }
-const myUnpublished = () => Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase() && (!data.scores[id] || (data.scores[id].t || 0) < r.t));
+const myUnpublishedScores = () => Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase() && (!data.scores[id] || (data.scores[id].t || 0) < r.t));
+const myUnpublishedVideos = () => Object.entries(videoRecs).filter(([id, r]) => {
+  if (r.g.toLowerCase() !== me().toLowerCase()) return false;
+  const pub = (data.videos[r.c] || {})[r.s], pt = (pub && pub.t) || 0;
+  return r.v ? r.t > pt : !!(pub && r.t > pt);
+});
+const myUnpublished = () => myUnpublishedScores().concat(myUnpublishedVideos());
+
+// ---------- Videos: published (data.videos) + newer changes from staff/admins (video records) ----------
+function videoRec(c, s){ return Object.values(videoRecs).find(r => r.c === c && r.s === s); }
+function videoFor(c, s){
+  const pub = (data.videos[c] || {})[s], vr = videoRec(c, s);
+  if (vr && (vr.t || 0) > ((pub && pub.t) || 0)) return vr.v || null;
+  return pub || null;
+}
+const canEditVideos = () => isAdmin() || !!curKid;
+async function setVideo(c, s, v){
+  const t = Date.now();
+  if (isAdmin()) {
+    if (v) (data.videos[c] ||= {})[s] = Object.assign({}, v, {t});
+    else if (data.videos[c]) delete data.videos[c][s];
+  }
+  if (curKid) {
+    const id = await recId(c, s, '#video');
+    videoRecs[id] = {kind: 'v', c, s, g: me(), v: v || null, t};
+    await persist(id);
+  }
+  if (isAdmin()) await save(); else render();
+}
 
 // ---------- Blind scoring ----------
 // Staff only see other graders' scores for a student once EVERY required grader
-// (set in Site settings; default: all users, admins included) has finished all criteria.
+// (set in Site settings; default: every staff user, admins not counted) has finished all criteria.
 // Admins always see everything.
 const blindOn = () => data.blind !== false;
 const lc = s => String(s || '').toLowerCase();
+// data.graderOverride: {lowercase username: true/false}, only for users whose box differs from the default
+const isRequired = u => { const o = (data.graderOverride || {})[lc(u.username)]; return o === undefined ? u.role !== 'admin' : !!o; };
 function requiredGraders(){
-  const ex = (data.graderExclude || []).map(lc);
-  const req = data.users.map(u => u.username).filter(n => !ex.includes(lc(n)));
+  const req = data.users.filter(isRequired).map(u => u.username);
   return req.length ? req : data.users.map(u => u.username);
 }
 function graderDone(c, s, name){
@@ -605,10 +636,12 @@ function render(){
   // staff without Google Sheet sync: remind them to send their scores
   const pend = (!cloudOn() && curKid) ? myUnpublished().length : 0;
   $('#scoreBanner').classList.toggle('hidden', !pend || isAdmin());
-  if (pend) $('#scoreBannerText').innerHTML = `<b>${pend} score sheet${pend>1?'s':''} saved in this browser only.</b> Click <b>Export my scores</b> and send the file to an admin so they can publish it.`;
+  if (pend) { const ns = myUnpublishedScores().length, nv = myUnpublishedVideos().length;
+    const what = [ns ? `${ns} score sheet${ns>1?'s':''}` : '', nv ? `${nv} video change${nv>1?'s':''}` : ''].filter(Boolean).join(' and ');
+    $('#scoreBannerText').innerHTML = `<b>${what} saved in this browser only.</b> Click <b>Export my scores</b> and send the file to an admin so they can publish it.`; }
 
   $('#nav').innerHTML = data.chapters.map(c => {
-    const n = data.students.filter(s => (data.videos[c.id]||{})[s.id]).length;
+    const n = data.students.filter(s => videoFor(c.id, s.id)).length;
     return `<button class="chap ${c.id===currentChap?'active':''}" data-chap="${esc(c.id)}">${esc(c.title)}<span class="count">${n}/${data.students.length}</span></button>`;
   }).join('') + (isAdmin() ? `<div class="navfoot">
       <button class="btn small" data-act="addChapter">+ Add chapter</button>
@@ -632,12 +665,14 @@ function render(){
   if(!chap){ grid.innerHTML = ''; return; }
   if(!data.students.length){ grid.innerHTML = `<p class="hint">No students yet.${isAdmin()?' Use “Manage students” to add one.':''}</p>`; return; }
   grid.innerHTML = data.students.map(s => {
-    const v = (data.videos[chap.id]||{})[s.id];
+    const v = videoFor(chap.id, s.id);
     let src = '';
     if (v && v.type === 'youtube' && ytId(v.url)) src = `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
     else if (v && v.type === 'file') src = esc(v.name || v.url);
     const channel = s.channel ? `<a href="${esc(s.channel)}" target="_blank" rel="noopener noreferrer">Channel ↗</a>` : '';
-    const foot = isAdmin()
+    const vr = videoRec(chap.id, s.id);
+    if (v && vr && vr.v === v) src += ` <span class="hint">· added by ${esc(vr.g)}</span>`;
+    const foot = canEditVideos()
       ? `<div class="foot"><span class="src">${src}</span>
            <button class="btn small" data-act="editVideo" data-stu="${esc(s.id)}">${v?'Change':'Add video'}</button>
            ${v?`<button class="btn small danger" data-act="removeVideo" data-stu="${esc(s.id)}">Remove</button>`:''}</div>`
@@ -661,7 +696,7 @@ function render(){
 
 // ---------- Playback ----------
 async function playFile(el){
-  const v = (data.videos[currentChap]||{})[el.dataset.file]; if (!v) return;
+  const v = videoFor(currentChap, el.dataset.file); if (!v) return;
   const url = v.url, mime = v.mime || 'video/mp4';
   el.removeAttribute('data-file');
   try {
@@ -692,6 +727,8 @@ document.addEventListener('click', e => {
   const sc = e.target.closest('[data-sc]');
   if (sc && session) return ({summary: scoreSummary, exportMine: exportMyScores}[sc.dataset.sc] || (()=>{}))();
   const btn = e.target.closest('[data-act]');
+  if (btn && session && canEditVideos() && (btn.dataset.act === 'editVideo' || btn.dataset.act === 'removeVideo'))
+    return btn.dataset.act === 'editVideo' ? editVideo(btn.dataset.stu) : removeVideo(btn.dataset.stu);
   if (!btn || !isAdmin()) return;
   ({
     addChapter, renameChapter, deleteChapter, students: manageStudents, users: manageUsers,
@@ -736,7 +773,7 @@ async function openScore(stuId){
   if (!curKid) { modal('<h3>Scoring is not set up yet</h3><p>An admin needs to sign in once and export data.js.</p>', () => {}, 'OK', {noCancel:true}); return; }
   const myId = await recId(chap.id, stu.id, me());
   scoreView = {chap, stu, myId, viewId: myId, tab: (scoreView && scoreView.tab) || RUBRICS[0].id};
-  const v = (data.videos[chap.id]||{})[stu.id];
+  const v = videoFor(chap.id, stu.id);
   $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="scoreModal" role="dialog" aria-label="Score ${esc(stu.name)}">
     <div class="shead"><h3>${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
       <label style="margin:0">Showing</label><select id="gsel"></select>
@@ -851,8 +888,8 @@ function downloadCsv(){
 }
 async function exportMyScores(){
   flushPersist();
-  const mine = Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase());
-  if (!mine.length) { modal('<h3>No scores yet</h3><p>You have not scored any videos yet.</p>', () => {}, 'OK', {noCancel:true}); return; }
+  const mine = Object.entries(scoreRecs).concat(Object.entries(videoRecs)).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase());
+  if (!mine.length) { modal('<h3>No scores yet</h3><p>You have not scored or added any videos yet.</p>', () => {}, 'OK', {noCancel:true}); return; }
   const recs = {}; for (const [id, r] of mine) recs[id] = await encryptRec(r);
   download(JSON.stringify({format:'svp-scores-v1', from: me(), recs}), 'scores-' + me() + '-' + new Date().toISOString().slice(0,10) + '.json', 'application/json');
   modal(`<h3>Scores file downloaded</h3><p>The file is encrypted, so it is safe to email. Send it to an admin, who will import it (Score summary → Import scores files) and then export data.js.</p>`, () => {}, 'OK', {noCancel:true});
@@ -867,7 +904,7 @@ async function importScores(files){
     } catch(x) { bad++; }
   }
   render();
-  modal(`<h3>Import finished</h3><p>${n} new or updated score sheet${n===1?'':'s'} imported.${bad ? ` ${bad} item(s) could not be read (wrong site, or made before a user was removed).` : ''}</p><p>Click <b>Export data.js</b> and upload it so everyone sees these scores.</p>`, () => {}, 'OK', {noCancel:true});
+  modal(`<h3>Import finished</h3><p>${n} new or updated item${n===1?'':'s'} (scores and videos) imported.${bad ? ` ${bad} item(s) could not be read (wrong site, or made before a user was removed).` : ''}</p><p>Click <b>Export data.js</b> and upload it so everyone sees these scores.</p>`, () => {}, 'OK', {noCancel:true});
 }
 
 // ---------- Chapters ----------
@@ -947,19 +984,21 @@ function download(bytes, name, type){
 }
 function editVideo(stuId){
   const chap = data.chapters.find(c=>c.id===currentChap), stu = data.students.find(s=>s.id===stuId);
-  const cur = (data.videos[chap.id]||{})[stuId];
+  const cur = videoFor(chap.id, stuId);
   let mode = cur && cur.type === 'file' ? 'file' : 'youtube';
   const f = modal(`<h3>${esc(stu.name)} — ${esc(chap.title)}</h3>
     <div class="seg"><button type="button" class="btn" data-m="youtube">YouTube link</button><button type="button" class="btn" data-m="file">Upload from computer</button></div>
     <div data-pane="youtube"><label>YouTube URL</label><input type="url" name="yt" placeholder="https://www.youtube.com/watch?v=..." value="${cur&&cur.type==='youtube'?esc(cur.url):''}">
       <p class="hint">Recommended. Set the video to <b>Unlisted</b> on YouTube so it can't be found by search.</p></div>
     <div data-pane="file"><label>Video file (.mp4 / .webm, 25 MB or less)</label><input type="file" name="file" accept="video/mp4,video/webm,video/*">
-      <p class="hint">The file is encrypted in your browser and downloaded as <code>.enc</code>. Upload that .enc file into the <b>videos</b> folder on GitHub, then export data.js. Never upload the original video. GitHub's website only accepts files up to 25 MB; use YouTube for longer videos.</p>
+      <p class="hint">${isAdmin()
+        ? `The file is encrypted in your browser and downloaded as <code>.enc</code>. Upload that .enc file into the <b>videos</b> folder on GitHub, then export data.js. Never upload the original video. GitHub's website only accepts files up to 25 MB; use YouTube for longer videos.`
+        : `The file is encrypted in your browser and downloaded as <code>.enc</code>. <b>Send that .enc file to an admin</b>, who uploads it into the <b>videos</b> folder on GitHub; until then it won't play. A YouTube link is easier.`}</p>
       ${cur&&cur.type==='file'?`<p class="hint">Current: <code>${esc(cur.url)}</code></p>`:''}</div>`, async form => {
       if (mode === 'youtube') {
         const url = form.yt.value.trim();
         if (!ytId(url)) return 'That does not look like a YouTube video link.';
-        (data.videos[chap.id] ||= {})[stuId] = {type:'youtube', url};
+        await setVideo(chap.id, stuId, {type:'youtube', url}); return;
       } else {
         const file = form.file.files[0];
         if (!file) { if (cur && cur.type==='file') return; return 'Choose a video file.'; }
@@ -969,9 +1008,8 @@ function editVideo(stuId){
         const ct = new Uint8Array(await subtle.encrypt({name:'AES-GCM', iv}, fileKey, await file.arrayBuffer()));
         const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
         download(out, encName, 'application/octet-stream');
-        (data.videos[chap.id] ||= {})[stuId] = {type:'file', url:'videos/' + encName, mime: file.type || 'video/mp4', name: file.name, key: b64(fileRaw)};
+        await setVideo(chap.id, stuId, {type:'file', url:'videos/' + encName, mime: file.type || 'video/mp4', name: file.name, key: b64(fileRaw)});
       }
-      await save();
     });
   const setMode = m => { mode = m;
     f.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m===m));
@@ -981,7 +1019,7 @@ function editVideo(stuId){
 }
 function removeVideo(stuId){
   const stu = data.students.find(s=>s.id===stuId);
-  confirmBox(`Remove ${esc(stu.name)}'s video from this chapter?`, async () => { delete (data.videos[currentChap]||{})[stuId]; await save(); });
+  confirmBox(`Remove ${esc(stu.name)}'s video from this chapter?`, async () => { await setVideo(currentChap, stuId, null); });
 }
 
 // ---------- Users ----------
@@ -1038,7 +1076,7 @@ function removeUser(name){
 }
 async function reencryptScores(){
   const ls = {}, up = [];
-  for (const [id, r] of Object.entries(scoreRecs)) { const e = await encryptRec(r); ls[id] = Object.assign({}, e, {synced:false}); up.push(Object.assign({id}, e)); }
+  for (const [id, r] of Object.entries(scoreRecs).concat(Object.entries(videoRecs))) { const e = await encryptRec(r); ls[id] = Object.assign({}, e, {synced:false}); up.push(Object.assign({id}, e)); }
   lsScoresSet(ls);
   if (cloudOn() && up.length) { try { await cloud('put', {recs: up, force: true}); Object.values(ls).forEach(e => e.synced = true); lsScoresSet(ls); } catch(e) { setSync('err', e.message); } }
 }
@@ -1053,8 +1091,8 @@ function siteSettings(){
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" name="blind" ${blindOn()?'checked':''}> Hide other graders' scores from staff until every grader below has finished</label>
     <p class="hint">Admins always see all scores. A grader counts as finished when every criterion in all three rubrics has a level (N/A counts).</p>
     <label>Graders who must score each student</label>
-    ${data.users.map(u => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:4px 0"><input type="checkbox" name="gr" value="${esc(u.username)}" ${(data.graderExclude||[]).map(lc).includes(lc(u.username))?'':'checked'}> ${esc(u.username)} <span class="role">${esc(u.role)}</span></label>`).join('')}
-    <p class="hint">New users are included automatically.</p>
+    ${data.users.map(u => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:4px 0"><input type="checkbox" name="gr" value="${esc(u.username)}" ${isRequired(u)?'checked':''}> ${esc(u.username)} <span class="role">${esc(u.role)}</span></label>`).join('')}
+    <p class="hint">By default every staff user must score and admins don't count. New staff are included automatically.</p>
     <h3 style="margin-top:18px">Google Sheet sync for scores</h3>
     <p class="hint">Optional. When this is on, every score saves to your Google Sheet right away and everyone sees it. Without it, scores stay in each grader's browser until they export them. Setup steps are in the README.</p>
     <label>Web app URL</label><input type="url" name="cu" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
@@ -1066,7 +1104,10 @@ function siteSettings(){
       const grs = [...f.querySelectorAll('input[name=gr]')];
       if (!grs.some(i => i.checked)) return 'Choose at least one grader.';
       data.blind = f.blind.checked;
-      data.graderExclude = grs.filter(i => !i.checked).map(i => i.value);
+      const ov = {};
+      grs.forEach(i => { const u = data.users.find(x => x.username === i.value); if (u && i.checked !== (u.role !== 'admin')) ov[lc(u.username)] = i.checked; });
+      data.graderOverride = Object.keys(ov).length ? ov : null;
+      delete data.graderExclude;
       const url = f.cu.value.trim(), token = f.ct.value.trim();
       if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return 'The web app URL should start with https://script.google.com/';
       if (url && token.length < 16) return 'Use a sync token of at least 16 characters.';
@@ -1084,6 +1125,12 @@ function siteSettings(){
 }
 async function exportData(){
   flushPersist();
+  Object.values(videoRecs).forEach(r => {
+    const pub = (data.videos[r.c] || {})[r.s];
+    if ((r.t || 0) <= ((pub && pub.t) || 0)) return;
+    if (r.v) (data.videos[r.c] ||= {})[r.s] = Object.assign({}, r.v, {t: r.t});
+    else if (data.videos[r.c]) delete data.videos[r.c][r.s];
+  });
   data.scores = {};
   Object.entries(scoreRecs).forEach(([id, r]) => { if (totalStats(r).done || (r.cm && Object.values(r.cm).some(Boolean))) data.scores[id] = r; });
   await save();
