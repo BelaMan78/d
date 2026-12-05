@@ -552,6 +552,28 @@ function avgOf(list){ const v = list.filter(x => x != null); return v.length ? v
 function myRec(c, s){ return Object.values(scoreRecs).find(r => r.c === c && r.s === s && r.g.toLowerCase() === me().toLowerCase()); }
 const myUnpublished = () => Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase() && (!data.scores[id] || (data.scores[id].t || 0) < r.t));
 
+// ---------- Blind scoring ----------
+// Staff only see other graders' scores for a student once EVERY required grader
+// (set in Site settings; default: all users, admins included) has finished all criteria.
+// Admins always see everything.
+const blindOn = () => data.blind !== false;
+const lc = s => String(s || '').toLowerCase();
+function requiredGraders(){
+  const ex = (data.graderExclude || []).map(lc);
+  const req = data.users.map(u => u.username).filter(n => !ex.includes(lc(n)));
+  return req.length ? req : data.users.map(u => u.username);
+}
+function graderDone(c, s, name){
+  const r = Object.values(scoreRecs).find(x => x.c === c && x.s === s && lc(x.g) === lc(name));
+  if (!r) return false;
+  const t = totalStats(r); return t.done === t.total;
+}
+function progress(c, s){
+  const req = requiredGraders(), done = req.filter(n => graderDone(c, s, n));
+  return {req, done, pending: req.filter(n => !done.includes(n)), all: done.length === req.length};
+}
+const canSeeAll = (c, s) => isAdmin() || !blindOn() || progress(c, s).all;
+
 // ---------- Render ----------
 function mediaHtml(v, s){
   if (v && v.type === 'youtube' && ytId(v.url)) {
@@ -621,12 +643,17 @@ function render(){
            ${v?`<button class="btn small danger" data-act="removeVideo" data-stu="${esc(s.id)}">Remove</button>`:''}</div>`
       : (src ? `<div class="foot"><span class="src">${src}</span></div>` : '');
     // score summary (average across graders)
-    const recs = recsFor(chap.id, s.id);
-    const nums = RUBRICS.map(r => `<span>${r.short} <b>${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</b></span>`).join('');
+    const recs = recsFor(chap.id, s.id), pg = progress(chap.id, s.id), open = canSeeAll(chap.id, s.id);
+    const prog = blindOn()
+      ? `<span class="hint" style="margin:0"${isAdmin() && pg.pending.length ? ` title="${esc('Still to finish: ' + pg.pending.join(', '))}"` : ''}>${pg.done.length}/${pg.req.length} graders done</span>`
+      : `<span class="hint" style="margin:0">${recs.length} grader${recs.length===1?'':'s'}</span>`;
+    const nums = open
+      ? RUBRICS.map(r => `<span>${r.short} <b>${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</b></span>`).join('') + prog
+      : `<span>🔒 Hidden until all graders finish</span>` + prog;
     const mine = myRec(chap.id, s.id), mt = mine ? totalStats(mine) : null;
     const chip = !mt || !mt.done ? '<span class="chip">Not scored by you</span>'
                : mt.done === mt.total ? '<span class="chip ok">✓ You scored</span>' : `<span class="chip part">You: ${mt.done}/${mt.total}</span>`;
-    const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}<span class="hint" style="margin:0">${recs.length} grader${recs.length===1?'':'s'}</span></div>${chip}
+    const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}</div>${chip}
         <button class="btn small primary" data-score="${esc(s.id)}">${mt && mt.done ? 'Edit score' : 'Score'}</button></div>` : '';
     return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${mediaHtml(v, s)}${foot}${scorebar}</div>`;
   }).join('');
@@ -742,7 +769,8 @@ function refreshScoreModal(){ if ($('#scoreModal') && scoreView) drawScore(true)
 function drawScore(keepComment){
   const {chap, stu, myId, viewId, tab} = scoreView;
   // grader selector
-  const others = Object.entries(scoreRecs).filter(([id, r]) => id !== myId && r.c === chap.id && r.s === stu.id && totalStats(r).done > 0);
+  const pg = progress(chap.id, stu.id), open = canSeeAll(chap.id, stu.id);
+  const others = open ? Object.entries(scoreRecs).filter(([id, r]) => id !== myId && r.c === chap.id && r.s === stu.id && totalStats(r).done > 0) : [];
   const opts = [`<option value="${myId}">My scores (${esc(me())})</option>`].concat(others.map(([id, r]) => `<option value="${id}">${esc(r.g)} (view only)</option>`));
   const gsel = $('#gsel'); gsel.innerHTML = opts.join(''); gsel.value = scoreRecs[viewId] || viewId === myId ? viewId : myId;
   if (gsel.value !== viewId) scoreView.viewId = gsel.value;
@@ -771,18 +799,26 @@ function drawScore(keepComment){
   const st = rubStats(rec, R), tot = totalStats(rec);
   $('#sstats').innerHTML = `<span>${esc(R.name)}: score <b>${st.sum}</b>, mean <b>${fmt(st.mean)}</b> (${st.done}/${st.total} rated)</span>
     <span>All three rubrics: total <b>${tot.sum}</b>, mean <b>${fmt(tot.mean)}</b> (${tot.done}/${tot.total})</span>
-    ${rec && rec.t ? `<span>Last change ${new Date(rec.t).toLocaleString()}</span>` : ''}`;
+    ${rec && rec.t ? `<span>Last change ${new Date(rec.t).toLocaleString()}</span>` : ''}
+    ${!blindOn() ? '' : pg.all
+      ? `<span>✓ All ${pg.req.length} graders have finished. Use “Showing” to see each grader's scores.</span>`
+      : isAdmin()
+        ? `<span>${pg.done.length}/${pg.req.length} graders finished. Still to finish: <b>${esc(pg.pending.join(', '))}</b>. Staff can't see other graders' scores until everyone finishes.</span>`
+        : `<span>🔒 Other graders' scores appear after all ${pg.req.length} graders finish every criterion (${pg.done.length} done so far).</span>`}`;
 }
 
 function scoreSummary(){
   const chap = data.chapters.find(c => c.id === currentChap); if (!chap) return;
   const rows = data.students.map(s => {
-    const recs = recsFor(chap.id, s.id);
+    const recs = recsFor(chap.id, s.id), pg = progress(chap.id, s.id);
+    const status = blindOn() && !pg.all ? ` <span class="hint">(${pg.done.length}/${pg.req.length} done${isAdmin() ? '; waiting for ' + esc(pg.pending.join(', ')) : ''})</span>` : '';
+    if (!canSeeAll(chap.id, s.id))
+      return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(() => '<td class="n">🔒</td>').join('')}<td class="n">🔒</td><td><span class="hint">Hidden until all graders finish</span>${status}</td></tr>`;
     return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</td>`).join('')}
-      <td class="n"><b>${fmt(avgOf(recs.map(x => totalStats(x).mean)))}</b></td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}</td></tr>`;
+      <td class="n"><b>${fmt(avgOf(recs.map(x => totalStats(x).mean)))}</b></td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
   }).join('');
   const f = modal(`<h3>Score summary — ${esc(chap.title)}</h3>
-    <p class="hint">Means on the 0–4 scale (N/A not counted), averaged across graders.</p>
+    <p class="hint">Means on the 0–4 scale (N/A not counted), averaged across graders.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
     <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n">${r.short}</th>`).join('')}<th class="n">Overall</th><th>Graders</th></tr>${rows}</table></div>
     <div class="seg" style="margin-top:14px;flex-wrap:wrap">
       <button type="button" class="btn small" data-csv>Download all scores (CSV, every chapter)</button>
@@ -803,7 +839,8 @@ function downloadCsv(){
   head.push('Total score', 'Total mean');
   const lines = [head.map(csvCell).join(',')];
   data.chapters.forEach(ch => data.students.forEach(s => {
-    Object.values(scoreRecs).filter(r => r.c === ch.id && r.s === s.id && totalStats(r).done).sort((a, b) => a.g.localeCompare(b.g)).forEach(r => {
+    const open = canSeeAll(ch.id, s.id);
+    Object.values(scoreRecs).filter(r => r.c === ch.id && r.s === s.id && totalStats(r).done && (open || lc(r.g) === lc(me()))).sort((a, b) => a.g.localeCompare(b.g)).forEach(r => {
       const row = [ch.title, s.name, r.g, new Date(r.t).toLocaleString()];
       RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(r.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(r, R); row.push(st.n ? st.sum : '', fmt(st.mean).replace('–',''), (r.cm && r.cm[R.id]) || ''); });
       const t = totalStats(r); row.push(t.sum, fmt(t.mean).replace('–',''));
@@ -1012,6 +1049,12 @@ function siteSettings(){
   const f = modal(`<h3>Site settings</h3><label>Site title (shown after sign-in)</label><input type="text" name="t" value="${esc(data.siteTitle||'')}">
     <label>Sign-in page title (visible to anyone)</label><input type="text" name="lt" value="${esc(vault.title||'')}">
     <label>Assessment format (shown under every question)</label><textarea name="af" rows="3">${esc(data.assessmentFormat||'')}</textarea>
+    <h3 style="margin-top:18px">Blind scoring</h3>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" name="blind" ${blindOn()?'checked':''}> Hide other graders' scores from staff until every grader below has finished</label>
+    <p class="hint">Admins always see all scores. A grader counts as finished when every criterion in all three rubrics has a level (N/A counts).</p>
+    <label>Graders who must score each student</label>
+    ${data.users.map(u => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:4px 0"><input type="checkbox" name="gr" value="${esc(u.username)}" ${(data.graderExclude||[]).map(lc).includes(lc(u.username))?'':'checked'}> ${esc(u.username)} <span class="role">${esc(u.role)}</span></label>`).join('')}
+    <p class="hint">New users are included automatically.</p>
     <h3 style="margin-top:18px">Google Sheet sync for scores</h3>
     <p class="hint">Optional. When this is on, every score saves to your Google Sheet right away and everyone sees it. Without it, scores stay in each grader's browser until they export them. Setup steps are in the README.</p>
     <label>Web app URL</label><input type="url" name="cu" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
@@ -1020,6 +1063,10 @@ function siteSettings(){
       if (f.t.value.trim()) data.siteTitle = f.t.value.trim();
       vault.title = f.lt.value.trim() || 'Private Portfolio';
       data.assessmentFormat = f.af.value.trim();
+      const grs = [...f.querySelectorAll('input[name=gr]')];
+      if (!grs.some(i => i.checked)) return 'Choose at least one grader.';
+      data.blind = f.blind.checked;
+      data.graderExclude = grs.filter(i => !i.checked).map(i => i.value);
       const url = f.cu.value.trim(), token = f.ct.value.trim();
       if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) return 'The web app URL should start with https://script.google.com/';
       if (url && token.length < 16) return 'Use a sync token of at least 16 characters.';
