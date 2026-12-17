@@ -119,6 +119,16 @@
   .levels.ro button{cursor:default}
   .desc{font-size:13px;color:#3b4252;background:#f6f4ef;border-radius:8px;padding:7px 10px}
   .desc.none{color:var(--muted);background:none;padding:2px 0}
+  .rinfo{font-size:13px;background:#eef3f8;border:1px solid #d6e2ee;border-radius:8px;padding:8px 11px;margin:2px 0 6px;color:#2b3445}
+  .rinfo .src{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+  .alld{font-size:12.5px;margin-top:5px}
+  .alld summary,.proc summary{cursor:pointer;color:var(--accent)}
+  .alld dl{margin:6px 0 0}
+  .alld dt{font-weight:600;margin-top:4px}
+  .alld dd{margin:0 0 0 12px;color:#3b4252}
+  .proc{font-size:13px;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+  .proc ol{padding-left:18px;margin:6px 0 0}
+  .proc li{margin-bottom:4px}
   .stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;padding:10px 0;color:var(--muted)}
   .stats b{color:var(--ink)}
   .sfoot{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -223,107 +233,115 @@ async function seal(key, bytes){ const iv = rand(12); const ct = await subtle.en
 async function open_(key, iv, ct){ return new Uint8Array(await subtle.decrypt({name:'AES-GCM', iv:unb64(iv)}, key, unb64(ct))); }
 async function makeEntry(name, pw, rawKey){ const salt = rand(16); const kek = await deriveKek(pw, salt, ITER); const w = await seal(kek, rawKey); return {h: await userHash(name), salt: b64(salt), iv: w.iv, wk: w.ct}; }
 
-// ---------- AAC&U VALUE rubrics (levels 4 Capstone, 3–2 Milestones, 1 Benchmark; 0 = below benchmark) ----------
+// ---------- Assessment rubrics (Fall 2026 financial literacy ASL video assessments) ----------
+// Source: "Assessment Rubrics and Instructor Review". All three rubrics are applied to every student
+// ASL video. Each criterion is scored 4 Advanced, 3 Proficient, 2 Developing, 1 Beginning, or 0 when the
+// response provides no scorable evidence. A rubric's score is the sum of its criteria (max = criteria x 4),
+// and each rubric score is recorded separately.
 const RUBRICS = [
- {id:'ia', name:'Inquiry and Analysis', short:'I&A', criteria:[
-  {id:'topic', name:'Topic selection', d:[
-   'Identifies a creative, focused, and manageable topic that addresses potentially significant yet previously less-explored aspects of the topic.',
-   'Identifies a focused and manageable/doable topic that appropriately addresses relevant aspects of the topic.',
-   'Identifies a topic that while manageable/doable, is too narrowly focused and leaves out relevant aspects of the topic.',
-   'Identifies a topic that is far too general and wide-ranging as to be manageable and doable.']},
-  {id:'knowledge', name:'Existing Knowledge, Research, and/or Views', d:[
-   'Synthesizes in-depth information from relevant sources representing various points of view/approaches.',
-   'Presents in-depth information from relevant sources representing various points of view/approaches.',
-   'Presents information from relevant sources representing limited points of view/approaches.',
-   'Presents information from irrelevant sources representing limited points of view/approaches.']},
-  {id:'design', name:'Design Process', d:[
-   'All elements of the methodology or theoretical framework are skillfully developed. Appropriate methodology or theoretical frameworks may be synthesized from across disciplines or from relevant subdisciplines.',
-   'Critical elements of the methodology or theoretical framework are appropriately developed, however, more subtle elements are ignored or unaccounted for.',
-   'Critical elements of the methodology or theoretical framework are missing, incorrectly developed, or unfocused.',
-   'Inquiry design demonstrates a misunderstanding of the methodology or theoretical framework.']},
-  {id:'analysis', name:'Analysis', d:[
-   'Organizes and synthesizes evidence to reveal insightful patterns, differences, or similarities related to focus.',
-   'Organizes evidence to reveal important patterns, differences, or similarities related to focus.',
-   'Organizes evidence, but the organization is not effective in revealing important patterns, differences, or similarities.',
-   'Lists evidence, but it is not organized and/or is unrelated to focus.']},
-  {id:'conclusions', name:'Conclusions', d:[
-   'States a conclusion that is a logical extrapolation from the inquiry findings.',
-   'States a conclusion focused solely on the inquiry findings. The conclusion arises specifically from and responds specifically to the inquiry findings.',
-   'States a general conclusion that, because it is so general, also applies beyond the scope of the inquiry findings.',
-   'States an ambiguous, illogical, or unsupportable conclusion from inquiry findings.']},
-  {id:'limits', name:'Limitations and Implications', d:[
-   'Insightfully discusses in detail relevant and supported limitations and implications.',
-   'Discusses relevant and supported limitations and implications.',
-   'Presents relevant and supported limitations and implications.',
-   'Presents limitations and implications, but they are possibly irrelevant and unsupported.']}
+ {id:'asl', letter:'A', name:'ASL Financial Literacy Video Response Rubric', tab:'ASL Video Response',
+  source:'Adapted from the Gallaudet University ASL Public Presentation Rubric for financial literacy ASL video assessments.', criteria:[
+  {id:'organization', name:'Organization and sequence', d:[
+   'Response has a clear opening, logical sequence, transitions, and a concise conclusion; all parts fit together smoothly.',
+   'Response has a clear and generally logical sequence with an identifiable opening and conclusion.',
+   'Some organization is present, but ideas may be repetitive, out of order, or missing clear transitions.',
+   'Response is difficult to follow because ideas are disconnected or no clear sequence is evident.']},
+  {id:'vocabulary', name:'Financial vocabulary and ASL language', d:[
+   'Uses relevant financial terms accurately and naturally; signs, depictions, and sentence structure clearly communicate meaning and show strong command of the unit vocabulary.',
+   'Uses relevant terms with mostly accurate meaning; minor sign or language errors do not interfere with understanding.',
+   'Uses several terms inaccurately or without enough context; meaning is only partly clear.',
+   'Uses very limited relevant vocabulary or uses terms inaccurately enough that the financial meaning is often unclear.']},
+  {id:'delivery', name:'Visual clarity and delivery', d:[
+   'Pacing, signing space, eye gaze, nonmanual signals, and visual emphasis make the response consistently clear and engaging.',
+   'Delivery is clear and comfortable; minor pacing or visual issues do not interfere with understanding.',
+   'Delivery is generally understandable, but pacing, signing space, eye gaze, or visual clarity sometimes interfere.',
+   'Delivery or visibility frequently interferes with understanding the response.']},
+  {id:'examples', name:'Examples and supporting details', d:[
+   'Uses accurate, specific, and varied examples, comparisons, calculations, or scenarios that strongly support the explanation.',
+   'Uses relevant examples or details that generally support the explanation.',
+   'Uses limited, vague, or partly relevant examples; support is incomplete.',
+   'Provides little or no relevant support for the explanation.']},
+  {id:'central', name:'Central response and task completion', d:[
+   'Directly answers every part of the question, states a clear main point or decision, and explains it fully.',
+   'Answers the main question and most required parts; the central response is clear.',
+   'Partly answers the question, but one or more important parts are missing or underdeveloped.',
+   'The main response is unclear, off topic, or does not address most parts of the question.']}
  ]},
- {id:'ql', name:'Quantitative Literacy', short:'QL', criteria:[
-  {id:'interpretation', name:'Interpretation', sub:'Ability to explain information presented in mathematical forms (e.g., equations, graphs, diagrams, tables, words)', d:[
-   'Provides accurate explanations of information presented in mathematical forms. Makes appropriate inferences based on that information. For example, accurately explains the trend data shown in a graph and makes reasonable predictions regarding what the data suggest about future events.',
-   'Provides accurate explanations of information presented in mathematical forms. For instance, accurately explains the trend data shown in a graph.',
-   'Provides somewhat accurate explanations of information presented in mathematical forms, but occasionally makes minor errors related to computations or units. For instance, accurately explains trend data shown in a graph, but may miscalculate the slope of the trend line.',
-   'Attempts to explain information presented in mathematical forms, but draws incorrect conclusions about what the information means. For example, attempts to explain the trend data shown in a graph, but will frequently misinterpret the nature of that trend, perhaps by confusing positive and negative trends.']},
-  {id:'representation', name:'Representation', sub:'Ability to convert relevant information into various mathematical forms (e.g., equations, graphs, diagrams, tables, words)', d:[
-   'Skillfully converts relevant information into an insightful mathematical portrayal in a way that contributes to a further or deeper understanding.',
-   'Competently converts relevant information into an appropriate and desired mathematical portrayal.',
-   'Completes conversion of information but resulting mathematical portrayal is only partially appropriate or accurate.',
-   'Completes conversion of information but resulting mathematical portrayal is inappropriate or inaccurate.']},
-  {id:'calculation', name:'Calculation', d:[
-   'Calculations attempted are essentially all successful and sufficiently comprehensive to solve the problem. Calculations are also presented elegantly (clearly, concisely, etc.)',
-   'Calculations attempted are essentially all successful and sufficiently comprehensive to solve the problem.',
-   'Calculations attempted are either unsuccessful or represent only a portion of the calculations required to comprehensively solve the problem.',
-   'Calculations are attempted but are both unsuccessful and are not comprehensive.']},
-  {id:'application', name:'Application / Analysis', sub:'Ability to make judgments and draw appropriate conclusions based on the quantitative analysis of data, while recognizing the limits of this analysis', d:[
-   'Uses the quantitative analysis of data as the basis for deep and thoughtful judgments, drawing insightful, carefully qualified conclusions from this work.',
-   'Uses the quantitative analysis of data as the basis for competent judgments, drawing reasonable and appropriately qualified conclusions from this work.',
-   'Uses the quantitative analysis of data as the basis for workmanlike (without inspiration or nuance, ordinary) judgments, drawing plausible conclusions from this work.',
-   'Uses the quantitative analysis of data as the basis for tentative, basic judgments, although is hesitant or uncertain about drawing conclusions from this work.']},
-  {id:'assumptions', name:'Assumptions', sub:'Ability to make and evaluate important assumptions in estimation, modeling, and data analysis', d:[
-   'Explicitly describes assumptions and provides compelling rationale for why each assumption is appropriate. Shows awareness that confidence in final conclusions is limited by the accuracy of the assumptions.',
-   'Explicitly describes assumptions and provides compelling rationale for why assumptions are appropriate.',
-   'Explicitly describes assumptions.',
-   'Attempts to describe assumptions.']},
-  {id:'communication', name:'Communication', sub:'Expressing quantitative evidence in support of the argument or purpose of the work', d:[
-   'Uses quantitative information in connection with the argument or purpose of the work, presents it in an effective format, and explicates it with consistently high quality.',
-   'Uses quantitative information in connection with the argument or purpose of the work, though data may be presented in a less than completely effective format or some parts of the explication may be uneven.',
-   'Uses quantitative information, but does not effectively connect it to the argument or purpose of the work.',
-   'Presents an argument for which quantitative evidence is pertinent, but does not provide adequate explicit numerical support. (May use quasi-quantitative words such as "many," "few," "increasing," "small," and the like in place of actual quantities.)']}
+ {id:'fps', letter:'B', name:'Financial Problem-Solving Rubric', tab:'Problem Solving',
+  source:'Adapted from the AAC&U Problem Solving VALUE Rubric for financial literacy ASL video assessments.', criteria:[
+  {id:'define', name:'Define the financial problem or goal', d:[
+   'Clearly and accurately defines the financial problem or goal and explains all important contextual factors, limits, and needs.',
+   'Defines the problem or goal clearly and explains most important contextual factors.',
+   'Identifies the basic problem or goal, but the explanation is superficial or leaves important factors unclear.',
+   'Shows limited understanding of the problem or goal and provides little relevant context.']},
+  {id:'strategies', name:'Identify strategies or options', d:[
+   'Identifies multiple realistic strategies that fit the financial situation and explains how each could address the problem.',
+   'Identifies more than one relevant strategy; most fit the situation.',
+   'Identifies one relevant strategy or several options with limited connection to the situation.',
+   'Identifies an option that is unrealistic, unrelated, or insufficient for the situation.']},
+  {id:'solution', name:'Propose or select a solution', d:[
+   'Selects or proposes a well-designed solution that demonstrates strong understanding and responds to the specific financial context.',
+   'Selects or proposes a reasonable solution that addresses the main financial problem.',
+   'Proposes a familiar or generic solution with limited adaptation to the specific situation.',
+   'Proposes a vague solution or one that only indirectly addresses the problem.']},
+  {id:'evaluate', name:'Evaluate options and consequences', d:[
+   'Thoroughly compares costs, benefits, risks, feasibility, and short- and long-term consequences before selecting the solution.',
+   'Adequately considers costs, benefits, risks, feasibility, and likely consequences.',
+   'Provides a brief or incomplete comparison and considers only some relevant consequences.',
+   'Provides little evaluation of the options, feasibility, or consequences.']},
+  {id:'implement', name:'Implementation plan', d:[
+   'Explains clear, realistic steps, timing, resources, and follow-up actions needed to implement the solution.',
+   'Explains workable implementation steps and identifies most needed resources or actions.',
+   'Provides a basic plan, but important steps, resources, or timing are missing.',
+   'Provides no workable implementation plan or steps that do not directly address the problem.']},
+  {id:'outcomes', name:'Expected outcomes and revision', d:[
+   'Explains how success will be measured, predicts specific outcomes, and identifies when or how the plan should be revised.',
+   'Explains expected outcomes and gives some consideration to monitoring or future adjustment.',
+   'Mentions an expected result but provides little consideration of monitoring or adjustment.',
+   'Provides a superficial outcome or no consideration of whether the solution will work.']}
  ]},
- {id:'ps', name:'Problem Solving', short:'PS', criteria:[
-  {id:'define', name:'Define Problem', d:[
-   'Demonstrates the ability to construct a clear and insightful problem statement with evidence of all relevant contextual factors.',
-   'Demonstrates the ability to construct a problem statement with evidence of most relevant contextual factors, and problem statement is adequately detailed.',
-   'Begins to demonstrate the ability to construct a problem statement with evidence of most relevant contextual factors, but problem statement is superficial.',
-   'Demonstrates a limited ability in identifying a problem statement or related contextual factors.']},
-  {id:'strategies', name:'Identify Strategies', d:[
-   'Identifies multiple approaches for solving the problem that apply within a specific context.',
-   'Identifies multiple approaches for solving the problem, only some of which apply within a specific context.',
-   'Identifies only a single approach for solving the problem that does apply within a specific context.',
-   'Identifies one or more approaches for solving the problem that do not apply within a specific context.']},
-  {id:'propose', name:'Propose Solutions/Hypotheses', d:[
-   'Proposes one or more solutions/hypotheses that indicates a deep comprehension of the problem. Solutions/hypotheses are sensitive to contextual factors as well as all of the following: ethical, logical, and cultural dimensions of the problem.',
-   'Proposes one or more solutions/hypotheses that indicates comprehension of the problem. Solutions/hypotheses are sensitive to contextual factors as well as one of the following: ethical, logical, or cultural dimensions of the problem.',
-   'Proposes one solution/hypothesis that is "off the shelf" rather than individually designed to address the specific contextual factors of the problem.',
-   'Proposes a solution/hypothesis that is difficult to evaluate because it is vague or only indirectly addresses the problem statement.']},
-  {id:'evaluate', name:'Evaluate Potential Solutions', d:[
-   'Evaluation of solutions is deep and elegant (for example, contains thorough and insightful explanation) and includes, deeply and thoroughly, all of the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
-   'Evaluation of solutions is adequate (for example, contains thorough explanation) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
-   'Evaluation of solutions is brief (for example, explanation lacks depth) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.',
-   'Evaluation of solutions is superficial (for example, contains cursory, surface level explanation) and includes the following: considers history of problem, reviews logic/reasoning, examines feasibility of solution, and weighs impacts of solution.']},
-  {id:'implement', name:'Implement Solution', d:[
-   'Implements the solution in a manner that addresses thoroughly and deeply multiple contextual factors of the problem.',
-   'Implements the solution in a manner that addresses multiple contextual factors of the problem in a surface manner.',
-   'Implements the solution in a manner that addresses the problem statement but ignores relevant contextual factors.',
-   'Implements the solution in a manner that does not directly address the problem statement.']},
-  {id:'outcomes', name:'Evaluate Outcomes', d:[
-   'Reviews results relative to the problem defined with thorough, specific considerations of need for further work.',
-   'Reviews results relative to the problem defined with some consideration of need for further work.',
-   'Reviews results in terms of the problem defined with little, if any, consideration of need for further work.',
-   'Reviews results superficially in terms of the problem defined with no consideration of need for further work.']}
+ {id:'fct', letter:'C', name:'Financial Critical-Thinking Rubric', tab:'Critical Thinking',
+  source:'Adapted from the AAC&U Critical Thinking VALUE Rubric for financial literacy ASL video assessments.', criteria:[
+  {id:'issue', name:'Explanation of the financial issue', d:[
+   'States and explains the issue clearly and comprehensively, including all information needed to understand the decision or question.',
+   'States, describes, and clarifies the issue so that minor omissions do not interfere with understanding.',
+   'States the issue, but important terms, boundaries, or background remain unclear.',
+   'States the issue without meaningful clarification or description.']},
+  {id:'evidence', name:'Use of financial information or evidence', d:[
+   'Selects relevant information and interprets it accurately to develop a comprehensive analysis; questions or verifies claims when appropriate.',
+   'Uses and interprets relevant information to develop a coherent analysis.',
+   'Uses some relevant information, but interpretation is incomplete, selective, or insufficient for a coherent analysis.',
+   'Uses information without interpretation or relies mainly on unsupported claims.']},
+  {id:'context', name:'Context and assumptions', d:[
+   'Carefully identifies and evaluates personal and external assumptions and explains how financial, social, cultural, ethical, or situational context affects the issue.',
+   'Identifies important assumptions and several relevant contextual factors.',
+   'Questions some assumptions and identifies some context, but analysis is uneven or incomplete.',
+   'Shows only emerging awareness of assumptions or context.']},
+  {id:'position', name:'Comparison and position', d:[
+   'Compares multiple perspectives or options, recognizes complexity and limitations, and presents a well-supported position or decision.',
+   'Considers complexity and acknowledges other reasonable options before presenting a supported position.',
+   'Acknowledges more than one side or option but provides limited comparison or support for the position.',
+   'States a simplistic or obvious position with little consideration of alternatives.']},
+  {id:'conclusion', name:'Conclusion and consequences', d:[
+   'Draws a logical conclusion based on the strongest evidence and clearly explains priorities, implications, trade-offs, and likely consequences.',
+   'Draws a conclusion logically tied to relevant information and identifies important consequences.',
+   'Draws a partly supported conclusion and identifies only some consequences or implications.',
+   'Conclusion is weakly connected to the information and consequences are oversimplified or missing.']}
  ]}
 ];
-const LEVELS = [{v:4,l:'Capstone'},{v:3,l:'Milestone'},{v:2,l:'Milestone'},{v:1,l:'Benchmark'},{v:0,l:'Below'},{v:'NA',l:'N/A'}];
-const levelText = (c, v) => v === 'NA' ? 'Not applicable: this criterion is not counted.' : v === 0 ? 'Does not meet Benchmark (level 1) performance.' : c.d[4 - v];
+RUBRICS.forEach(r => r.max = r.criteria.length * 4);   // A = 20, B = 24, C = 20
+const RUBRIC_KEYS = new Set(RUBRICS.flatMap(r => r.criteria.map(c => r.id + '.' + c.id)));
+const LEVELS = [{v:4,l:'Advanced'},{v:3,l:'Proficient'},{v:2,l:'Developing'},{v:1,l:'Beginning'},{v:0,l:'No evidence'}];
+const levelName = v => (LEVELS.find(L => L.v === v) || {}).l || '';
+const NO_EVIDENCE = 'The response provides no scorable evidence for this criterion.';
+const levelText = (c, v) => v === 0 ? NO_EVIDENCE : typeof v === 'number' && c.d[4 - v] ? c.d[4 - v] : 'Not a valid score. Choose 4, 3, 2, 1, or 0.';
+const SCORING_PROCEDURE = [
+  'Apply Rubrics A, B, and C to each student ASL video assessment. Each rubric score is recorded separately.',
+  'Watch the complete video and score every criterion independently using 4, 3, 2, 1, or 0.',
+  'Evaluate the student’s financial understanding separately from use of the project’s preferred glossary sign. A clear and accurate sign variation should not lower the content score.',
+  'After independent scoring is completed, the instructors compare scores and resolve differences through discussion. The Principal Investigator resolves any remaining disagreement.'
+];
+const safeHttpUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
 
 // ---------- Storage (guarded) ----------
 const store = {
@@ -541,8 +559,10 @@ function rubStats(rec, r){
   const nums = vals.filter(v => typeof v === 'number');
   const done = vals.filter(v => v !== undefined).length;
   const sum = nums.reduce((a, b) => a + b, 0);
-  return {sum, mean: nums.length ? sum / nums.length : null, n: nums.length, done, total: r.criteria.length};
+  return {sum, mean: nums.length ? sum / nums.length : null, n: nums.length, done, total: r.criteria.length, max: r.max};
 }
+// A rubric score (points) counts only when the grader has scored every criterion of that rubric.
+function rubScore(rec, r){ const st = rubStats(rec, r); return st.total && st.done === st.total ? st.sum : null; }
 function totalStats(rec){
   let sum = 0, n = 0, done = 0, total = 0;
   RUBRICS.forEach(r => { const s = rubStats(rec, r); sum += s.sum; n += s.n; done += s.done; total += s.total; });
@@ -550,6 +570,16 @@ function totalStats(rec){
 }
 const fmt = v => v == null ? '–' : (Math.round(v * 100) / 100).toFixed(2).replace(/\.?0+$/, '') ;
 const recsFor = (c, s) => Object.values(scoreRecs).filter(r => r.c === c && r.s === s && totalStats(r).done > 0);
+// Criteria where graders who scored them gave different levels (to discuss and resolve).
+function disagreements(recs){
+  const out = [];
+  RUBRICS.forEach(R => R.criteria.forEach(c => {
+    const k = R.id + '.' + c.id, vals = recs.map(r => r.sc && r.sc[k]).filter(v => typeof v === 'number');
+    if (vals.length > 1 && new Set(vals).size > 1) out.push('Rubric ' + R.letter + ': ' + c.name + ' (' + vals.join(' / ') + ')');
+  }));
+  return out;
+}
+const fmtPts = (v, r) => v == null ? '–' : fmt(v) + '/' + r.max;
 function avgOf(list){ const v = list.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function myRec(c, s){ return Object.values(scoreRecs).find(r => r.c === c && r.s === s && r.g.toLowerCase() === me().toLowerCase()); }
 const myUnpublishedScores = () => Object.entries(scoreRecs).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase() && (!data.scores[id] || (data.scores[id].t || 0) < r.t));
@@ -667,9 +697,9 @@ function render(){
   grid.innerHTML = data.students.map(s => {
     const v = videoFor(chap.id, s.id);
     let src = '';
-    if (v && v.type === 'youtube' && ytId(v.url)) src = `<a href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
+    if (v && v.type === 'youtube' && ytId(v.url)) src = `<a href="https://www.youtube.com/watch?v=${ytId(v.url)}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>`;
     else if (v && v.type === 'file') src = esc(v.name || v.url);
-    const channel = s.channel ? `<a href="${esc(s.channel)}" target="_blank" rel="noopener noreferrer">Channel ↗</a>` : '';
+    const channel = safeHttpUrl(s.channel) ? `<a href="${esc(safeHttpUrl(s.channel))}" target="_blank" rel="noopener noreferrer">Channel ↗</a>` : '';
     const vr = videoRec(chap.id, s.id);
     if (v && vr && vr.v === v) src += ` <span class="hint">· added by ${esc(vr.g)}</span>`;
     const foot = canEditVideos()
@@ -683,7 +713,7 @@ function render(){
       ? `<span class="hint" style="margin:0"${isAdmin() && pg.pending.length ? ` title="${esc('Still to finish: ' + pg.pending.join(', '))}"` : ''}>${pg.done.length}/${pg.req.length} graders done</span>`
       : `<span class="hint" style="margin:0">${recs.length} grader${recs.length===1?'':'s'}</span>`;
     const nums = open
-      ? RUBRICS.map(r => `<span>${r.short} <b>${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</b></span>`).join('') + prog
+      ? RUBRICS.map(r => { const a = avgOf(recs.map(x => rubScore(x, r))); return `<span title="${esc('Rubric ' + r.letter + '. ' + r.name + ' (average of graders, out of ' + r.max + ')')}">${r.letter} <b>${fmt(a)}</b>${a == null ? '' : '/' + r.max}</span>`; }).join('') + prog
       : `<span>🔒 Hidden until all graders finish</span>` + prog;
     const mine = myRec(chap.id, s.id), mt = mine ? totalStats(mine) : null;
     const chip = !mt || !mt.done ? '<span class="chip">Not scored by you</span>'
@@ -772,14 +802,16 @@ async function openScore(stuId){
   if (!chap || !stu) return;
   if (!curKid) { modal('<h3>Scoring is not set up yet</h3><p>An admin needs to sign in once and export data.js.</p>', () => {}, 'OK', {noCancel:true}); return; }
   const myId = await recId(chap.id, stu.id, me());
-  scoreView = {chap, stu, myId, viewId: myId, tab: (scoreView && scoreView.tab) || RUBRICS[0].id};
+  const lastTab = scoreView && RUBRICS.some(r => r.id === scoreView.tab) ? scoreView.tab : RUBRICS[0].id;
+  scoreView = {chap, stu, myId, viewId: myId, tab: lastTab};
   const v = videoFor(chap.id, stu.id);
   $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="scoreModal" role="dialog" aria-label="Score ${esc(stu.name)}">
     <div class="shead"><h3>${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
       <label style="margin:0">Showing</label><select id="gsel"></select>
       <button class="btn" data-close>Done</button></div>
     <div class="sbody">
-      <div class="sleft">${mediaHtml(v, stu)}<div style="height:12px"></div>${questionHtml(chap, false) || '<p class="hint">No question for this chapter.</p>'}</div>
+      <div class="sleft">${mediaHtml(v, stu)}<div style="height:12px"></div>${questionHtml(chap, false) || '<p class="hint">No question for this chapter.</p>'}
+        <details class="proc" open><summary>Instructor scoring procedure</summary><ol>${SCORING_PROCEDURE.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details></div>
       <div class="sright"><div class="tabs" id="stabs"></div><div id="scrit"></div>
         <label for="scm">Comments for this rubric</label><textarea id="scm" placeholder="Optional"></textarea>
         <div class="stats" id="sstats"></div></div>
@@ -813,19 +845,23 @@ function drawScore(keepComment){
   if (gsel.value !== viewId) scoreView.viewId = gsel.value;
   const rec = scoreRecs[scoreView.viewId], edit = scoreView.viewId === myId;
   $('#stabs').innerHTML = RUBRICS.map(r => { const st = rubStats(rec, r);
-    return `<button type="button" data-tab="${r.id}" class="${r.id===tab?'on':''}">${esc(r.name)}<small>${st.done}/${st.total} · mean ${fmt(st.mean)}</small></button>`; }).join('');
+    return `<button type="button" data-tab="${r.id}" class="${r.id===tab?'on':''}" title="${esc('Rubric ' + r.letter + '. ' + r.name)}">${r.letter}. ${esc(r.tab)}<small>${st.done}/${st.total} scored · ${st.sum}/${r.max} pts</small></button>`; }).join('');
   $('#stabs').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { scoreView.tab = b.dataset.tab; drawScore(); });
   const R = RUBRICS.find(r => r.id === tab);
-  $('#scrit').innerHTML = R.criteria.map(c => {
+  $('#scrit').innerHTML = `<div class="rinfo"><b>Rubric ${R.letter}. ${esc(R.name)}</b><br>
+    Applied to each student ASL video assessment. Maximum score: <b>${R.max} points</b> (${R.criteria.length} criteria × 4).<br>
+    Score each criterion 4 Advanced, 3 Proficient, 2 Developing, or 1 Beginning. <b>Scoring note:</b> assign 0 when the response provides no scorable evidence for a criterion.
+    <span class="src">${esc(R.source)}</span></div>` + R.criteria.map(c => {
     const key = R.id + '.' + c.id, val = rec && rec.sc ? rec.sc[key] : undefined;
     return `<div class="crit"><div class="cname">${esc(c.name)}</div>${c.sub ? `<div class="csub">${esc(c.sub)}</div>` : ''}
-      <div class="levels ${edit?'':'ro'}">${LEVELS.map(L => `<button type="button" data-k="${key}" data-v="${L.v}" class="${val===L.v?'on':''}" title="${esc(levelText(c, L.v))}" ${edit?'':'disabled'}>${L.v==='NA'?'N/A':L.v}<small>${L.v==='NA'?'':L.l}</small></button>`).join('')}</div>
-      <div class="desc ${val===undefined?'none':''}">${val===undefined ? (edit ? 'Not scored yet. Hover over a level to read its description.' : 'Not scored.') : esc(levelText(c, val))}</div></div>`;
+      <div class="levels ${edit?'':'ro'}">${LEVELS.map(L => `<button type="button" data-k="${key}" data-v="${L.v}" class="${val===L.v?'on':''}" title="${esc(levelText(c, L.v))}" ${edit?'':'disabled'}>${L.v}<small>${L.l}</small></button>`).join('')}</div>
+      <div class="desc ${val===undefined?'none':''}">${val===undefined ? (edit ? 'Not scored yet. Hover over a level, or open “All level descriptions”, to read it.' : 'Not scored.') : `<b>${val} ${esc(levelName(val))}:</b> ${esc(levelText(c, val))}`}</div>
+      <details class="alld"><summary>All level descriptions</summary><dl>${LEVELS.map(L => `<dt>${L.v} – ${L.l}</dt><dd>${esc(levelText(c, L.v))}</dd>`).join('')}</dl></details></div>`;
   }).join('');
   $('#scrit').querySelectorAll('[data-k]').forEach(b => {
     b.onclick = () => {
       if (scoreView.viewId !== scoreView.myId) return;
-      const r = ensureMine(); const v = b.dataset.v === 'NA' ? 'NA' : +b.dataset.v;
+      const r = ensureMine(); const v = +b.dataset.v;
       if (r.sc[b.dataset.k] === v) delete r.sc[b.dataset.k]; else r.sc[b.dataset.k] = v;
       r.t = Date.now(); schedulePersist(scoreView.myId); drawScore(true); render();
     };
@@ -834,8 +870,8 @@ function drawScore(keepComment){
   if (!keepComment || document.activeElement !== cm) cm.value = (rec && rec.cm && rec.cm[tab]) || '';
   cm.readOnly = !edit;
   const st = rubStats(rec, R), tot = totalStats(rec);
-  $('#sstats').innerHTML = `<span>${esc(R.name)}: score <b>${st.sum}</b>, mean <b>${fmt(st.mean)}</b> (${st.done}/${st.total} rated)</span>
-    <span>All three rubrics: total <b>${tot.sum}</b>, mean <b>${fmt(tot.mean)}</b> (${tot.done}/${tot.total})</span>
+  $('#sstats').innerHTML = `<span>Rubric ${R.letter} score: <b>${st.sum}</b> / ${R.max} points (${st.done}/${st.total} criteria scored)</span>
+    <span>${RUBRICS.map(r => `Rubric ${r.letter}: <b>${rubStats(rec, r).sum}</b>/${r.max}`).join(' · ')} (${tot.done}/${tot.total} criteria scored; each rubric is recorded separately)</span>
     ${rec && rec.t ? `<span>Last change ${new Date(rec.t).toLocaleString()}</span>` : ''}
     ${!blindOn() ? '' : pg.all
       ? `<span>✓ All ${pg.req.length} graders have finished. Use “Showing” to see each grader's scores.</span>`
@@ -851,12 +887,15 @@ function scoreSummary(){
     const status = blindOn() && !pg.all ? ` <span class="hint">(${pg.done.length}/${pg.req.length} done${isAdmin() ? '; waiting for ' + esc(pg.pending.join(', ')) : ''})</span>` : '';
     if (!canSeeAll(chap.id, s.id))
       return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(() => '<td class="n">🔒</td>').join('')}<td class="n">🔒</td><td><span class="hint">Hidden until all graders finish</span>${status}</td></tr>`;
-    return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmt(avgOf(recs.map(x => rubStats(x, r).mean)))}</td>`).join('')}
-      <td class="n"><b>${fmt(avgOf(recs.map(x => totalStats(x).mean)))}</b></td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
+    const dis = disagreements(recs);
+    const agree = recs.length < 2 ? '<span class="hint">–</span>'
+      : dis.length ? `<span class="chip part" title="${esc(dis.join('\n'))}">⚠ ${dis.length} differ</span>` : '<span class="chip ok">✓ agree</span>';
+    return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmtPts(avgOf(recs.map(x => rubScore(x, r))), r)}</td>`).join('')}
+      <td class="n">${agree}</td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
   }).join('');
   const f = modal(`<h3>Score summary — ${esc(chap.title)}</h3>
-    <p class="hint">Means on the 0–4 scale (N/A not counted), averaged across graders.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
-    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n">${r.short}</th>`).join('')}<th class="n">Overall</th><th>Graders</th></tr>${rows}</table></div>
+    <p class="hint">Each rubric score is the sum of its criteria (4 Advanced … 1 Beginning, 0 = no scorable evidence) and is recorded separately: ${RUBRICS.map(r => `<b>${r.letter}</b> ${esc(r.name)} (max ${r.max})`).join(', ')}. The numbers are averaged across graders who finished that rubric. “Grader agreement” lists criteria where graders gave different scores (hover to see them): instructors discuss and resolve these, and the Principal Investigator resolves any remaining disagreement.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
+    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n" title="${esc(r.name)}">${r.letter}. ${esc(r.tab)}<br><small>of ${r.max}</small></th>`).join('')}<th class="n">Grader agreement</th><th>Graders</th></tr>${rows}</table></div>
     <div class="seg" style="margin-top:14px;flex-wrap:wrap">
       <button type="button" class="btn small" data-csv>Download all scores (CSV, every chapter)</button>
       <button type="button" class="btn small" data-mine>Export my scores</button>
@@ -872,15 +911,13 @@ function scoreSummary(){
 function csvCell(v){ v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function downloadCsv(){
   const head = ['Chapter','Student','Grader','Last updated'];
-  RUBRICS.forEach(r => { r.criteria.forEach(c => head.push(r.short + ': ' + c.name)); head.push(r.short + ' score', r.short + ' mean', r.short + ' comments'); });
-  head.push('Total score', 'Total mean');
+  RUBRICS.forEach(r => { r.criteria.forEach(c => head.push('Rubric ' + r.letter + ': ' + c.name)); head.push('Rubric ' + r.letter + ' score (of ' + r.max + ')', 'Rubric ' + r.letter + ' comments'); });
   const lines = [head.map(csvCell).join(',')];
   data.chapters.forEach(ch => data.students.forEach(s => {
     const open = canSeeAll(ch.id, s.id);
     Object.values(scoreRecs).filter(r => r.c === ch.id && r.s === s.id && totalStats(r).done && (open || lc(r.g) === lc(me()))).sort((a, b) => a.g.localeCompare(b.g)).forEach(r => {
       const row = [ch.title, s.name, r.g, new Date(r.t).toLocaleString()];
-      RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(r.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(r, R); row.push(st.n ? st.sum : '', fmt(st.mean).replace('–',''), (r.cm && r.cm[R.id]) || ''); });
-      const t = totalStats(r); row.push(t.sum, fmt(t.mean).replace('–',''));
+      RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(r.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(r, R); row.push(st.done ? st.sum + (st.done < st.total ? ' (incomplete)' : '') : '', (r.cm && r.cm[R.id]) || ''); });
       lines.push(row.map(csvCell).join(','));
     });
   }));
@@ -954,7 +991,8 @@ function manageStudents(){
     <label>Add a student</label><input type="text" name="n" placeholder="Full name">
     <label>YouTube channel link (optional)</label><input type="url" name="ch" placeholder="https://www.youtube.com/@...">`, async f => {
       const n = f.n.value.trim(); if(!n) return 'Enter a name to add, or click Cancel.';
-      data.students.push({id: uid('s'), name: n, channel: f.ch.value.trim()}); await save(); setTimeout(manageStudents);
+      const ch = f.ch.value.trim(); if (ch && !safeHttpUrl(ch)) return 'The channel link should start with https://';
+      data.students.push({id: uid('s'), name: n, channel: ch}); await save(); setTimeout(manageStudents);
     }, 'Add student');
   f.querySelectorAll('[data-sd]').forEach(b => b.onclick = () => {
     const s = data.students.find(x=>x.id===b.dataset.sd);
@@ -970,7 +1008,9 @@ function manageStudents(){
     const s = data.students.find(x=>x.id===b.dataset.se);
     modal(`<h3>Edit student</h3><label>Name</label><input type="text" name="n" value="${esc(s.name)}" required>
       <label>YouTube channel link (optional)</label><input type="url" name="ch" value="${esc(s.channel||'')}">`, async f2 => {
-        const n = f2.n.value.trim(); if(!n) return 'Name is required.'; s.name = n; s.channel = f2.ch.value.trim(); await save(); setTimeout(manageStudents);
+        const n = f2.n.value.trim(); if(!n) return 'Name is required.';
+        const ch = f2.ch.value.trim(); if (ch && !safeHttpUrl(ch)) return 'The channel link should start with https://';
+        s.name = n; s.channel = ch; await save(); setTimeout(manageStudents);
       });
   });
 }
@@ -997,7 +1037,7 @@ function editVideo(stuId){
       ${cur&&cur.type==='file'?`<p class="hint">Current: <code>${esc(cur.url)}</code></p>`:''}</div>`, async form => {
       if (mode === 'youtube') {
         const url = form.yt.value.trim();
-        if (!ytId(url)) return 'That does not look like a YouTube video link.';
+        if (!ytId(url) || !/^https:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be)\//i.test(url)) return 'That does not look like a YouTube video link (it should start with https://www.youtube.com/ or https://youtu.be/).';
         await setVideo(chap.id, stuId, {type:'youtube', url}); return;
       } else {
         const file = form.file.files[0];
@@ -1089,7 +1129,7 @@ function siteSettings(){
     <label>Assessment format (shown under every question)</label><textarea name="af" rows="3">${esc(data.assessmentFormat||'')}</textarea>
     <h3 style="margin-top:18px">Blind scoring</h3>
     <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" name="blind" ${blindOn()?'checked':''}> Hide other graders' scores from staff until every grader below has finished</label>
-    <p class="hint">Admins always see all scores. A grader counts as finished when every criterion in all three rubrics has a level (N/A counts).</p>
+    <p class="hint">Admins always see all scores. A grader counts as finished when every criterion in all three rubrics (A, B and C) has a score from 4 to 0.</p>
     <label>Graders who must score each student</label>
     ${data.users.map(u => `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin:4px 0"><input type="checkbox" name="gr" value="${esc(u.username)}" ${isRequired(u)?'checked':''}> ${esc(u.username)} <span class="role">${esc(u.role)}</span></label>`).join('')}
     <p class="hint">By default every staff user must score and admins don't count. New staff are included automatically.</p>
@@ -1132,7 +1172,13 @@ async function exportData(){
     else if (data.videos[r.c]) delete data.videos[r.c][r.s];
   });
   data.scores = {};
-  Object.entries(scoreRecs).forEach(([id, r]) => { if (totalStats(r).done || (r.cm && Object.values(r.cm).some(Boolean))) data.scores[id] = r; });
+  // Only Rubric A/B/C scores and comments are published; scores from the earlier rubrics are dropped.
+  Object.entries(scoreRecs).forEach(([id, r]) => {
+    const sc = {}, cm = {};
+    Object.entries(r.sc || {}).forEach(([k, v]) => { if (RUBRIC_KEYS.has(k)) sc[k] = v; });
+    Object.entries(r.cm || {}).forEach(([k, v]) => { if (v && RUBRICS.some(R => R.id === k)) cm[k] = v; });
+    if (Object.keys(sc).length || Object.keys(cm).length) data.scores[id] = Object.assign({}, r, {sc, cm});
+  });
   await save();
   const out = Object.assign({}, vault); delete out.base;
   const txt = '// Encrypted site data. Safe to upload: it can only be read after signing in.\nwindow.SITE_DATA = ' + JSON.stringify(out) + ';\n';
