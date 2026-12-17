@@ -120,6 +120,10 @@
   .desc{font-size:13px;color:#3b4252;background:#f6f4ef;border-radius:8px;padding:7px 10px}
   .desc.none{color:var(--muted);background:none;padding:2px 0}
   .modal.mid{max-width:1000px}
+  .sumhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .sumhead h3{flex:1;margin:0}
+  .sumhead select{width:auto;min-width:200px}
+  table.sum tr.chh td{background:#eef3f8;font-weight:600;padding-top:9px}
   .final-line{flex-basis:100%;font-size:13px;color:var(--ok)}
   .final-line b,.fin b{font-weight:700}
   .ftab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
@@ -652,12 +656,12 @@ function progress(c, s){
 const canSeeAll = (c, s) => isAdmin() || !blindOn() || progress(c, s).all;
 
 // ---------- Render ----------
-function mediaHtml(v, s){
+function mediaHtml(v, s, chapId){
   if (v && v.type === 'youtube' && ytId(v.url)) {
     const id = ytId(v.url);
     return `<div class="video" data-yt="${id}"><img loading="lazy" alt="Video thumbnail for ${esc(s.name)}" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg"><div class="play"><span></span></div></div>`;
   } else if (v && v.type === 'file') {
-    return `<div class="video" data-file="${esc(s.id)}"><div class="play"><span></span></div></div>`;
+    return `<div class="video" data-file="${esc(s.id)}"${chapId ? ` data-vc="${esc(chapId)}"` : ''}><div class="play"><span></span></div></div>`;
   }
   return `<div class="empty">No video yet</div>`;
 }
@@ -736,7 +740,7 @@ function render(){
                : mt.done === mt.total ? '<span class="chip ok">✓ You scored</span>' : `<span class="chip part">You: ${mt.done}/${mt.total}</span>`;
     const fin = finalFor(chap.id, s.id);
     const finHtml = fin && open ? `<div class="final-line" title="Final consensus score, set after the graders discussed their scores">Final: ${finalLine(fin)}${finalStale(fin, recs) ? ' <span class="chip part" title="A grader changed their scores after the final score was set">check</span>' : ''}</div>` : '';
-    const finBtn = isAdmin() && recs.length ? `<button class="btn small" data-final="${esc(s.id)}">${fin ? 'Edit final' : 'Final score'}</button>` : '';
+    const finBtn = isAdmin() && recs.length ? `<button class="btn small" data-final="${esc(s.id)}" data-fchap="${esc(chap.id)}">${fin ? 'Edit final' : 'Final score'}</button>` : '';
     const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}${finHtml}</div>${chip}${finBtn}
         <button class="btn small primary" data-score="${esc(s.id)}">${mt && mt.done ? 'Edit score' : 'Score'}</button></div>` : '';
     return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${mediaHtml(v, s)}${foot}${scorebar}</div>`;
@@ -745,7 +749,7 @@ function render(){
 
 // ---------- Playback ----------
 async function playFile(el){
-  const v = videoFor(currentChap, el.dataset.file); if (!v) return;
+  const v = videoFor(el.dataset.vc || currentChap, el.dataset.file); if (!v) return;
   const url = v.url, mime = v.mime || 'video/mp4';
   el.removeAttribute('data-file');
   try {
@@ -772,7 +776,7 @@ document.addEventListener('click', e => {
   const ch = e.target.closest('[data-chap]');
   if (ch) { currentChap = ch.dataset.chap; render(); window.scrollTo({top:0}); return; }
   const fb = e.target.closest('[data-final]');
-  if (fb && session && isAdmin()) return openFinal(fb.dataset.final);
+  if (fb && session && isAdmin()) return openFinal(fb.dataset.final, fb.dataset.fchap, !!fb.closest('#modalRoot'));
   const sb = e.target.closest('[data-score]');
   if (sb && session) return openScore(sb.dataset.score);
   const sc = e.target.closest('[data-sc]');
@@ -823,8 +827,9 @@ async function openScore(stuId){
   if (!chap || !stu) return;
   if (!curKid) { modal('<h3>Scoring is not set up yet</h3><p>An admin needs to sign in once and export data.js.</p>', () => {}, 'OK', {noCancel:true}); return; }
   const myId = await recId(chap.id, stu.id, me());
-  const lastTab = scoreView && RUBRICS.some(r => r.id === scoreView.tab) ? scoreView.tab : RUBRICS[0].id;
-  scoreView = {chap, stu, myId, viewId: myId, tab: lastTab};
+  // Start at Rubric A for a new student; if this grader already started, at the first rubric not finished yet.
+  const firstTab = (RUBRICS.find(r => { const st = rubStats(scoreRecs[myId], r); return st.done < st.total; }) || RUBRICS[0]).id;
+  scoreView = {chap, stu, myId, viewId: myId, tab: firstTab};
   const v = videoFor(chap.id, stu.id);
   $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="scoreModal" role="dialog" aria-label="Score ${esc(stu.name)}">
     <div class="shead"><h3>${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
@@ -902,17 +907,18 @@ function drawScore(keepComment){
 }
 
 let finalView = null;   // {chap, stu, id, msg}
-async function openFinal(stuId){
-  const chap = data.chapters.find(c => c.id === currentChap), stu = data.students.find(s => s.id === stuId);
+async function openFinal(stuId, chapId, backToSummary){
+  const chap = data.chapters.find(c => c.id === (chapId || currentChap)), stu = data.students.find(s => s.id === stuId);
   if (!chap || !stu || !isAdmin() || !curKid) return;
   finalView = {chap, stu, id: await recId(chap.id, stu.id, '#final'), msg: ''};
   const v = videoFor(chap.id, stu.id);
+  const closeFinal = () => { closeAnyModal(); if (backToSummary) scoreSummary(); };
   $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="finalModal" role="dialog" aria-label="Final score for ${esc(stu.name)}">
     <div class="shead"><h3>Final score: ${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
       <button class="btn" data-fill title="Copy the graders' score into Final for every criterion where all graders gave the same score">Fill where all graders agree</button>
       <button class="btn" data-close>Done</button></div>
     <div class="sbody">
-      <div class="sleft">${mediaHtml(v, stu)}<div style="height:12px"></div>${questionHtml(chap, false)}
+      <div class="sleft">${mediaHtml(v, stu, chap.id)}<div style="height:12px"></div>${questionHtml(chap, false)}
         <details class="proc" open><summary>How the final score is set</summary><ol>
           <li>Each instructor first scores the video independently.</li>
           <li>Compare the scores. Criteria where graders gave different scores are highlighted.</li>
@@ -927,8 +933,8 @@ async function openFinal(stuId){
   </div></div>`;
   setSync(syncInfo.state, syncInfo.msg);
   const root = $('#modalRoot');
-  root.querySelector('[data-close]').onclick = closeAnyModal;
-  root.querySelector('.overlay').addEventListener('mousedown', e => { if (e.target.classList.contains('overlay')) closeAnyModal(); });
+  root.querySelector('[data-close]').onclick = closeFinal;
+  root.querySelector('.overlay').addEventListener('mousedown', e => { if (e.target.classList.contains('overlay')) closeFinal(); });
   root.querySelector('[data-fill]').onclick = () => {
     const recs = recsFor(chap.id, stu.id); let n = 0;
     if (recs.length) RUBRICS.forEach(R => R.criteria.forEach(c => {
@@ -975,9 +981,13 @@ function drawFinal(){
   drawFinalStats();
 }
 
+let summaryFilter = 'all';   // 'all' or a chapter id; remembered while signed in
 function scoreSummary(){
-  const chap = data.chapters.find(c => c.id === currentChap); if (!chap) return;
-  const rows = data.students.map(s => {
+  if (!data.chapters.length) return;
+  if (summaryFilter !== 'all' && !data.chapters.some(c => c.id === summaryFilter)) summaryFilter = 'all';
+  const chaps = summaryFilter === 'all' ? data.chapters : data.chapters.filter(c => c.id === summaryFilter);
+  const ncol = RUBRICS.length + 4;
+  const rowFor = (chap, s) => {
     const recs = recsFor(chap.id, s.id), pg = progress(chap.id, s.id);
     const status = blindOn() && !pg.all ? ` <span class="hint">(${pg.done.length}/${pg.req.length} done${isAdmin() ? '; waiting for ' + esc(pg.pending.join(', ')) : ''})</span>` : '';
     if (!canSeeAll(chap.id, s.id))
@@ -987,13 +997,21 @@ function scoreSummary(){
       : dis.length ? `<span class="chip part" title="${esc(dis.join('\n'))}">⚠ ${dis.length} differ</span>` : '<span class="chip ok">✓ agree</span>';
     const fin = finalFor(chap.id, s.id);
     const finCell = (fin ? `<span class="fin">${finalLine(fin)}</span>${finalStale(fin, recs) ? ' <span class="chip part" title="A grader changed their scores after the final score was set">check</span>' : ''}` : '<span class="hint">not set</span>')
-      + (isAdmin() && recs.length ? ` <button type="button" class="btn small" data-final="${esc(s.id)}">${fin ? 'Edit' : 'Set final'}</button>` : '');
+      + (isAdmin() && recs.length ? ` <button type="button" class="btn small" data-final="${esc(s.id)}" data-fchap="${esc(chap.id)}">${fin ? 'Edit' : 'Set final'}</button>` : '');
     return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmtPts(avgOf(recs.map(x => rubScore(x, r))), r)}</td>`).join('')}
       <td class="n">${agree}</td><td class="n" style="white-space:nowrap">${finCell}</td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
+  };
+  const rows = chaps.map(chap => {
+    const n = data.students.length;
+    const scored = data.students.filter(s => recsFor(chap.id, s.id).length).length;
+    const finals = data.students.filter(s => canSeeAll(chap.id, s.id) && finalFor(chap.id, s.id)).length;
+    return `<tr class="chh"><td colspan="${ncol}">${esc(chap.title)} <span class="hint">${scored}/${n} students scored · ${finals}/${n} final scores</span></td></tr>`
+      + (n ? data.students.map(s => rowFor(chap, s)).join('') : `<tr><td colspan="${ncol}" class="hint">No students yet.</td></tr>`);
   }).join('');
-  const f = modal(`<h3>Score summary — ${esc(chap.title)}</h3>
+  const chapSel = `<select id="sumChap" aria-label="Chapter"><option value="all">All chapters</option>${data.chapters.map(c => `<option value="${esc(c.id)}" ${c.id === summaryFilter ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}</select>`;
+  const f = modal(`<div class="sumhead"><h3>Score summary</h3>${chapSel}</div>
     <p class="hint">Each rubric score is the sum of its criteria (4 Advanced … 1 Beginning, 0 = no scorable evidence) and is recorded separately: ${RUBRICS.map(r => `<b>${r.letter}</b> ${esc(r.name)} (max ${r.max})`).join(', ')}. The numbers are averaged across graders who finished that rubric. “Grader agreement” lists criteria where graders gave different scores (hover to see them): instructors discuss and resolve these, and the Principal Investigator resolves any remaining disagreement. “Final score” is the agreed score recorded after that discussion${isAdmin() ? ' (click “Set final” to record it)' : ' (recorded by an admin)'}; graders' own scores stay unchanged.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
-    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n" title="${esc(r.name)}">${r.letter}. ${esc(r.tab)}<br><small>of ${r.max}</small></th>`).join('')}<th class="n">Grader agreement</th><th class="n">Final score<br><small>after discussion</small></th><th>Graders</th></tr>${rows}</table></div>
+    <div style="overflow-x:auto"><table class="list sum"><tr><th>Chapter / student</th>${RUBRICS.map(r => `<th class="n" title="${esc(r.name)}">${r.letter}. ${esc(r.tab)}<br><small>of ${r.max}</small></th>`).join('')}<th class="n">Grader agreement</th><th class="n">Final score<br><small>after discussion</small></th><th>Graders</th></tr>${rows}</table></div>
     <div class="seg" style="margin-top:14px;flex-wrap:wrap">
       <button type="button" class="btn small" data-csv>Download all scores (CSV, every chapter)</button>
       <button type="button" class="btn small" data-mine>Export my scores</button>
@@ -1001,6 +1019,7 @@ function scoreSummary(){
     </div>
     <p class="hint">${cloudOn() ? 'Google Sheet sync is on: everyone’s scores appear here automatically.' : 'Google Sheet sync is off: each grader’s scores stay in their own browser until they export them and an admin imports them and exports data.js.'}</p>
     <input type="file" id="impFile" accept=".json,application/json" multiple class="hidden">`, null, '', {cancelLabel:'Close', cls:'mid'});
+  f.querySelector('#sumChap').onchange = e => { summaryFilter = e.target.value; scoreSummary(); };
   f.querySelector('[data-csv]').onclick = downloadCsv;
   f.querySelector('[data-mine]').onclick = exportMyScores;
   const imp = f.querySelector('[data-imp]');
