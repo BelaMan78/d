@@ -65,7 +65,7 @@
   .card .foot .src a{color:var(--accent)}
   .card .foot .src{font-size:12px;color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .card .scorebar{padding:9px 14px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fbfaf7}
-  .card .scorebar .nums{flex:1;font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+  .card .scorebar .nums{flex:1 1 100%;font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
   .card .scorebar .nums b{font-weight:600}
   .chip{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:#eef0f3;color:var(--muted)}
   .chip.ok{background:#e3f3ea;color:var(--ok)} .chip.part{background:var(--warn-bg);color:#8a6200}
@@ -119,6 +119,17 @@
   .levels.ro button{cursor:default}
   .desc{font-size:13px;color:#3b4252;background:#f6f4ef;border-radius:8px;padding:7px 10px}
   .desc.none{color:var(--muted);background:none;padding:2px 0}
+  .modal.mid{max-width:1000px}
+  .final-line{flex-basis:100%;font-size:13px;color:var(--ok)}
+  .final-line b,.fin b{font-weight:700}
+  .ftab{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+  .ftab th,.ftab td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  .ftab th.n,.ftab td.n{text-align:center;font-weight:600}
+  .ftab tr.rh td{background:#eef3f8;font-weight:600;padding-top:9px}
+  .ftab tr.differ td{background:var(--warn-bg)}
+  .ftab .levels{margin:0;flex-wrap:nowrap}
+  .ftab .levels button{min-width:34px;padding:4px 6px}
+  .fmsg{background:var(--warn-bg);border:1px solid var(--warn-line);border-radius:8px;padding:7px 10px;font-size:13px;margin:10px 0 0}
   .rinfo{font-size:13px;background:#eef3f8;border:1px solid #d6e2ee;border-radius:8px;padding:8px 11px;margin:2px 0 6px;color:#2b3445}
   .rinfo .src{display:block;color:var(--muted);font-size:12px;margin-top:3px}
   .alld{font-size:12.5px;margin-top:5px}
@@ -373,6 +384,7 @@ const blobCache = {};     // decrypted uploaded videos: url -> objectURL
 // scores
 let scoreRecs = {};       // id -> {c, s, g, sc:{'ia.topic':4,...}, cm:{ia:'',...}, t}
 let videoRecs = {};       // id -> {kind:'v', c, s, g (who changed it), v (video or null = removed), t}
+let finalRecs = {};       // id -> {kind:'f', c, s, g (admin who last changed it), sc:{'asl.organization':4,...}, cm:{note}, t}: final consensus score
 let scoreKeys = {}, curKid = null;
 const persistTimers = {};
 let pollTimer = null, syncInfo = {state:'', msg:''};
@@ -439,7 +451,7 @@ $('#loginForm').addEventListener('submit', async e => {
 function logout(){
   flushPersist();
   clearInterval(pollTimer);
-  session = null; data = null; rawKey = dataKey = null; entries = []; scoreRecs = {}; videoRecs = {}; scoreKeys = {}; curKid = null;
+  session = null; data = null; rawKey = dataKey = null; entries = []; scoreRecs = {}; videoRecs = {}; finalRecs = {}; scoreKeys = {}; curKid = null;
   store.sdel(SESSION_KEY);
   Object.values(blobCache).forEach(u => URL.revokeObjectURL(u));
   Object.keys(blobCache).forEach(k => delete blobCache[k]);
@@ -474,7 +486,7 @@ async function decryptRec(e){
 }
 function mergeRec(id, r){
   if (!r || !r.c) return false;
-  const m = r.kind === 'v' ? videoRecs : scoreRecs;
+  const m = r.kind === 'v' ? videoRecs : r.kind === 'f' ? finalRecs : scoreRecs;
   const cur = m[id];
   if (!cur || (r.t || 0) > (cur.t || 0)) { m[id] = r; return true; }
   return false;
@@ -539,7 +551,7 @@ function schedulePersist(id){
 function flushPersist(){ Object.keys(persistTimers).forEach(id => { clearTimeout(persistTimers[id]); persist(id); }); }
 async function persist(id){
   delete persistTimers[id];
-  const rec = scoreRecs[id] || videoRecs[id]; if (!rec || !curKid) return;
+  const rec = scoreRecs[id] || videoRecs[id] || finalRecs[id]; if (!rec || !curKid) return;
   const e = await encryptRec(rec);
   const ls = lsScores(); ls[id] = Object.assign({}, e, {synced:false});
   if (!lsScoresSet(ls)) { setSync('full'); }
@@ -579,6 +591,10 @@ function disagreements(recs){
   }));
   return out;
 }
+// ---------- Final consensus score (set by an admin after the graders discuss) ----------
+function finalFor(c, s){ return Object.values(finalRecs).find(r => r.c === c && r.s === s && (Object.keys(r.sc || {}).length || (r.cm && r.cm.note))) || null; }
+const finalLine = f => RUBRICS.map(r => { const v = rubScore(f, r); return `${r.letter} <b>${fmt(v)}</b>${v == null ? '' : '/' + r.max}`; }).join(' · ');
+const finalStale = (f, recs) => !!f && recs.some(r => (r.t || 0) > (f.t || 0));
 const fmtPts = (v, r) => v == null ? '–' : fmt(v) + '/' + r.max;
 function avgOf(list){ const v = list.filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function myRec(c, s){ return Object.values(scoreRecs).find(r => r.c === c && r.s === s && r.g.toLowerCase() === me().toLowerCase()); }
@@ -718,7 +734,10 @@ function render(){
     const mine = myRec(chap.id, s.id), mt = mine ? totalStats(mine) : null;
     const chip = !mt || !mt.done ? '<span class="chip">Not scored by you</span>'
                : mt.done === mt.total ? '<span class="chip ok">✓ You scored</span>' : `<span class="chip part">You: ${mt.done}/${mt.total}</span>`;
-    const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}</div>${chip}
+    const fin = finalFor(chap.id, s.id);
+    const finHtml = fin && open ? `<div class="final-line" title="Final consensus score, set after the graders discussed their scores">Final: ${finalLine(fin)}${finalStale(fin, recs) ? ' <span class="chip part" title="A grader changed their scores after the final score was set">check</span>' : ''}</div>` : '';
+    const finBtn = isAdmin() && recs.length ? `<button class="btn small" data-final="${esc(s.id)}">${fin ? 'Edit final' : 'Final score'}</button>` : '';
+    const scorebar = curKid ? `<div class="scorebar"><div class="nums">${nums}${finHtml}</div>${chip}${finBtn}
         <button class="btn small primary" data-score="${esc(s.id)}">${mt && mt.done ? 'Edit score' : 'Score'}</button></div>` : '';
     return `<div class="card"><div class="head"><h3>${esc(s.name)}</h3>${channel}</div>${mediaHtml(v, s)}${foot}${scorebar}</div>`;
   }).join('');
@@ -752,6 +771,8 @@ document.addEventListener('click', e => {
   if (fv) return playFile(fv);
   const ch = e.target.closest('[data-chap]');
   if (ch) { currentChap = ch.dataset.chap; render(); window.scrollTo({top:0}); return; }
+  const fb = e.target.closest('[data-final]');
+  if (fb && session && isAdmin()) return openFinal(fb.dataset.final);
   const sb = e.target.closest('[data-score]');
   if (sb && session) return openScore(sb.dataset.score);
   const sc = e.target.closest('[data-sc]');
@@ -772,7 +793,7 @@ document.addEventListener('click', e => {
 // ---------- Modal helper (onOk may be async; return a string to show an error) ----------
 function modal(html, onOk, okLabel='Save', opts={}){
   const root = $('#modalRoot');
-  root.innerHTML = `<div class="overlay"><form class="modal">${html}
+  root.innerHTML = `<div class="overlay"><form class="modal ${opts.cls || ''}">${html}
     <div class="err" id="mErr"></div>
     <div class="actions">${opts.noCancel?'':`<button type="button" class="btn" data-x>${opts.cancelLabel||'Cancel'}</button>`}${onOk?`<button class="btn ${opts.danger?'danger':'primary'}" type="submit">${okLabel}</button>`:''}</div></form></div>`;
   const form = root.querySelector('form');
@@ -793,7 +814,7 @@ function modal(html, onOk, okLabel='Save', opts={}){
 }
 const confirmBox = (msg, fn) => modal(`<h3>Are you sure?</h3><p>${msg}</p>`, fn, 'Delete', {danger:true});
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalRoot').innerHTML) closeAnyModal(); });
-function closeAnyModal(){ if ($('#scoreModal')) flushPersist(); $('#modalRoot').innerHTML = ''; }
+function closeAnyModal(){ if ($('#scoreModal') || $('#finalModal')) flushPersist(); $('#modalRoot').innerHTML = ''; }
 
 // ---------- Scoring ----------
 let scoreView = null;   // {chap, stu, myId, viewId, tab}
@@ -834,7 +855,7 @@ function ensureMine(){
   const {chap, stu, myId} = scoreView;
   return scoreRecs[myId] ||= {c: chap.id, s: stu.id, g: me(), sc: {}, cm: {}, t: 0};
 }
-function refreshScoreModal(){ if ($('#scoreModal') && scoreView) drawScore(true); }
+function refreshScoreModal(){ if ($('#scoreModal') && scoreView) drawScore(true); if ($('#finalModal') && finalView) drawFinal(); }
 function drawScore(keepComment){
   const {chap, stu, myId, viewId, tab} = scoreView;
   // grader selector
@@ -880,29 +901,106 @@ function drawScore(keepComment){
         : `<span>🔒 Other graders' scores appear after all ${pg.req.length} graders finish every criterion (${pg.done.length} done so far).</span>`}`;
 }
 
+let finalView = null;   // {chap, stu, id, msg}
+async function openFinal(stuId){
+  const chap = data.chapters.find(c => c.id === currentChap), stu = data.students.find(s => s.id === stuId);
+  if (!chap || !stu || !isAdmin() || !curKid) return;
+  finalView = {chap, stu, id: await recId(chap.id, stu.id, '#final'), msg: ''};
+  const v = videoFor(chap.id, stu.id);
+  $('#modalRoot').innerHTML = `<div class="overlay"><div class="modal wide" id="finalModal" role="dialog" aria-label="Final score for ${esc(stu.name)}">
+    <div class="shead"><h3>Final score: ${esc(stu.name)} <span style="color:var(--muted);font-weight:400">— ${esc(chap.title)}</span></h3>
+      <button class="btn" data-fill title="Copy the graders' score into Final for every criterion where all graders gave the same score">Fill where all graders agree</button>
+      <button class="btn" data-close>Done</button></div>
+    <div class="sbody">
+      <div class="sleft">${mediaHtml(v, stu)}<div style="height:12px"></div>${questionHtml(chap, false)}
+        <details class="proc" open><summary>How the final score is set</summary><ol>
+          <li>Each instructor first scores the video independently.</li>
+          <li>Compare the scores. Criteria where graders gave different scores are highlighted.</li>
+          <li>Discuss and choose the final score (4, 3, 2, 1 or 0) for every criterion. The Principal Investigator resolves any remaining disagreement.</li>
+          <li>Write the outcome in the notes. Each grader's own scores stay unchanged.</li></ol></details></div>
+      <div class="sright"><div id="fwarn"></div><div id="ftable"></div>
+        <label for="fnote">Discussion notes / how disagreements were resolved</label>
+        <textarea id="fnote" placeholder="e.g. Discussed on 12/20. Agreed on 3 for Financial vocabulary. PI decided Implementation plan = 2."></textarea>
+        <div class="stats" id="fstats"></div></div>
+    </div>
+    <div class="sfoot"><span class="sync"></span><span class="hint" style="margin:0">Saves automatically. Click a selected level again to clear it.</span></div>
+  </div></div>`;
+  setSync(syncInfo.state, syncInfo.msg);
+  const root = $('#modalRoot');
+  root.querySelector('[data-close]').onclick = closeAnyModal;
+  root.querySelector('.overlay').addEventListener('mousedown', e => { if (e.target.classList.contains('overlay')) closeAnyModal(); });
+  root.querySelector('[data-fill]').onclick = () => {
+    const recs = recsFor(chap.id, stu.id); let n = 0;
+    if (recs.length) RUBRICS.forEach(R => R.criteria.forEach(c => {
+      const k = R.id + '.' + c.id, vals = recs.map(r => r.sc && r.sc[k]);
+      if (vals.every(x => typeof x === 'number') && new Set(vals).size === 1) { const f = ensureFinal(); if (f.sc[k] === undefined) { f.sc[k] = vals[0]; n++; } }
+    }));
+    finalView.msg = n ? `Filled ${n} criteri${n === 1 ? 'on' : 'a'} where all graders agree. Review the rest.` : 'Nothing to fill: no unset criteria where every grader gave the same score.';
+    if (n) touchFinal(); else drawFinal();
+  };
+  $('#fnote').addEventListener('input', e => { const f = ensureFinal(); f.cm ||= {}; f.cm.note = e.target.value; touchFinal(true); });
+  drawFinal();
+}
+function ensureFinal(){ const {chap, stu, id} = finalView; return finalRecs[id] ||= {kind: 'f', c: chap.id, s: stu.id, g: me(), sc: {}, cm: {}, t: 0}; }
+function touchFinal(fromNote){ const f = ensureFinal(); f.g = me(); f.t = Date.now(); schedulePersist(finalView.id); if (!fromNote) drawFinal(); else drawFinalStats(); render(); }
+function drawFinalStats(){
+  const f = finalRecs[finalView.id];
+  $('#fstats').innerHTML = `<span>Final: ${RUBRICS.map(R => { const st = rubStats(f, R); return `Rubric ${R.letter} <b>${st.sum}</b>/${R.max}${st.done < st.total ? ` (${st.done}/${st.total} set)` : ''}`; }).join(' · ')}</span>
+    ${f && f.t ? `<span>Last changed by <b>${esc(f.g)}</b>, ${new Date(f.t).toLocaleString()}</span>` : '<span>No final score yet.</span>'}`;
+}
+function drawFinal(){
+  const {chap, stu, id} = finalView;
+  const recs = recsFor(chap.id, stu.id).sort((a, b) => a.g.localeCompare(b.g)), pg = progress(chap.id, stu.id), f = finalRecs[id];
+  const warn = [];
+  if (!pg.all) warn.push(`Only ${pg.done.length} of ${pg.req.length} required graders have finished. Still to finish: <b>${esc(pg.pending.join(', '))}</b>.`);
+  if (finalStale(f, recs)) warn.push('A grader changed their scores after the final score was last changed. Check the rows below.');
+  if (finalView.msg) warn.push(esc(finalView.msg));
+  $('#fwarn').innerHTML = warn.map(w => `<div class="fmsg">${w}</div>`).join('');
+  $('#ftable').innerHTML = `<table class="ftab"><tr><th>Criterion</th>${recs.map(r => `<th class="n">${esc(r.g)}</th>`).join('')}<th>Final</th></tr>` +
+    RUBRICS.map(R => { const st = rubStats(f, R);
+      return `<tr class="rh"><td colspan="${recs.length + 2}">Rubric ${R.letter}. ${esc(R.name)} <span class="hint">final ${st.sum}/${R.max} · ${st.done}/${st.total} set</span></td></tr>` +
+      R.criteria.map(c => {
+        const k = R.id + '.' + c.id, vals = recs.map(r => r.sc && r.sc[k]), nums = vals.filter(v => typeof v === 'number');
+        const differ = new Set(nums).size > 1, fv = f && f.sc ? f.sc[k] : undefined;
+        return `<tr class="${differ ? 'differ' : ''}"><td>${esc(c.name)}${differ ? ' <span class="chip part">differ</span>' : ''}</td>${vals.map(v => `<td class="n">${v ?? '–'}</td>`).join('')}
+          <td><div class="levels">${LEVELS.map(L => `<button type="button" data-fk="${k}" data-v="${L.v}" class="${fv === L.v ? 'on' : ''}" title="${esc(L.v + ' ' + L.l + ': ' + levelText(c, L.v))}">${L.v}</button>`).join('')}</div></td></tr>`;
+      }).join(''); }).join('') + '</table>';
+  $('#ftable').querySelectorAll('[data-fk]').forEach(b => b.onclick = () => {
+    const f2 = ensureFinal(), v = +b.dataset.v;
+    if (f2.sc[b.dataset.fk] === v) delete f2.sc[b.dataset.fk]; else f2.sc[b.dataset.fk] = v;
+    finalView.msg = ''; touchFinal();
+  });
+  const note = $('#fnote');
+  if (document.activeElement !== note) note.value = (f && f.cm && f.cm.note) || '';
+  drawFinalStats();
+}
+
 function scoreSummary(){
   const chap = data.chapters.find(c => c.id === currentChap); if (!chap) return;
   const rows = data.students.map(s => {
     const recs = recsFor(chap.id, s.id), pg = progress(chap.id, s.id);
     const status = blindOn() && !pg.all ? ` <span class="hint">(${pg.done.length}/${pg.req.length} done${isAdmin() ? '; waiting for ' + esc(pg.pending.join(', ')) : ''})</span>` : '';
     if (!canSeeAll(chap.id, s.id))
-      return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(() => '<td class="n">🔒</td>').join('')}<td class="n">🔒</td><td><span class="hint">Hidden until all graders finish</span>${status}</td></tr>`;
+      return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(() => '<td class="n">🔒</td>').join('')}<td class="n">🔒</td><td class="n">🔒</td><td><span class="hint">Hidden until all graders finish</span>${status}</td></tr>`;
     const dis = disagreements(recs);
     const agree = recs.length < 2 ? '<span class="hint">–</span>'
       : dis.length ? `<span class="chip part" title="${esc(dis.join('\n'))}">⚠ ${dis.length} differ</span>` : '<span class="chip ok">✓ agree</span>';
+    const fin = finalFor(chap.id, s.id);
+    const finCell = (fin ? `<span class="fin">${finalLine(fin)}</span>${finalStale(fin, recs) ? ' <span class="chip part" title="A grader changed their scores after the final score was set">check</span>' : ''}` : '<span class="hint">not set</span>')
+      + (isAdmin() && recs.length ? ` <button type="button" class="btn small" data-final="${esc(s.id)}">${fin ? 'Edit' : 'Set final'}</button>` : '');
     return `<tr><td>${esc(s.name)}</td>${RUBRICS.map(r => `<td class="n">${fmtPts(avgOf(recs.map(x => rubScore(x, r))), r)}</td>`).join('')}
-      <td class="n">${agree}</td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
+      <td class="n">${agree}</td><td class="n" style="white-space:nowrap">${finCell}</td><td>${recs.map(r => esc(r.g)).join(', ') || '<span class="hint">none</span>'}${status}</td></tr>`;
   }).join('');
   const f = modal(`<h3>Score summary — ${esc(chap.title)}</h3>
-    <p class="hint">Each rubric score is the sum of its criteria (4 Advanced … 1 Beginning, 0 = no scorable evidence) and is recorded separately: ${RUBRICS.map(r => `<b>${r.letter}</b> ${esc(r.name)} (max ${r.max})`).join(', ')}. The numbers are averaged across graders who finished that rubric. “Grader agreement” lists criteria where graders gave different scores (hover to see them): instructors discuss and resolve these, and the Principal Investigator resolves any remaining disagreement.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
-    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n" title="${esc(r.name)}">${r.letter}. ${esc(r.tab)}<br><small>of ${r.max}</small></th>`).join('')}<th class="n">Grader agreement</th><th>Graders</th></tr>${rows}</table></div>
+    <p class="hint">Each rubric score is the sum of its criteria (4 Advanced … 1 Beginning, 0 = no scorable evidence) and is recorded separately: ${RUBRICS.map(r => `<b>${r.letter}</b> ${esc(r.name)} (max ${r.max})`).join(', ')}. The numbers are averaged across graders who finished that rubric. “Grader agreement” lists criteria where graders gave different scores (hover to see them): instructors discuss and resolve these, and the Principal Investigator resolves any remaining disagreement. “Final score” is the agreed score recorded after that discussion${isAdmin() ? ' (click “Set final” to record it)' : ' (recorded by an admin)'}; graders' own scores stay unchanged.${blindOn() && !isAdmin() ? ' 🔒 A student\'s scores show here once every grader has finished scoring them.' : ''}</p>
+    <div style="overflow-x:auto"><table class="list sum"><tr><th>Student</th>${RUBRICS.map(r => `<th class="n" title="${esc(r.name)}">${r.letter}. ${esc(r.tab)}<br><small>of ${r.max}</small></th>`).join('')}<th class="n">Grader agreement</th><th class="n">Final score<br><small>after discussion</small></th><th>Graders</th></tr>${rows}</table></div>
     <div class="seg" style="margin-top:14px;flex-wrap:wrap">
       <button type="button" class="btn small" data-csv>Download all scores (CSV, every chapter)</button>
       <button type="button" class="btn small" data-mine>Export my scores</button>
       ${isAdmin() ? '<button type="button" class="btn small" data-imp>Import scores files</button>' : ''}
     </div>
     <p class="hint">${cloudOn() ? 'Google Sheet sync is on: everyone’s scores appear here automatically.' : 'Google Sheet sync is off: each grader’s scores stay in their own browser until they export them and an admin imports them and exports data.js.'}</p>
-    <input type="file" id="impFile" accept=".json,application/json" multiple class="hidden">`, null, '', {cancelLabel:'Close'});
+    <input type="file" id="impFile" accept=".json,application/json" multiple class="hidden">`, null, '', {cancelLabel:'Close', cls:'mid'});
   f.querySelector('[data-csv]').onclick = downloadCsv;
   f.querySelector('[data-mine]').onclick = exportMyScores;
   const imp = f.querySelector('[data-imp]');
@@ -912,20 +1010,29 @@ function csvCell(v){ v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ?
 function downloadCsv(){
   const head = ['Chapter','Student','Grader','Last updated'];
   RUBRICS.forEach(r => { r.criteria.forEach(c => head.push('Rubric ' + r.letter + ': ' + c.name)); head.push('Rubric ' + r.letter + ' score (of ' + r.max + ')', 'Rubric ' + r.letter + ' comments'); });
+  head.push('Final score notes (FINAL rows)');
   const lines = [head.map(csvCell).join(',')];
   data.chapters.forEach(ch => data.students.forEach(s => {
     const open = canSeeAll(ch.id, s.id);
     Object.values(scoreRecs).filter(r => r.c === ch.id && r.s === s.id && totalStats(r).done && (open || lc(r.g) === lc(me()))).sort((a, b) => a.g.localeCompare(b.g)).forEach(r => {
       const row = [ch.title, s.name, r.g, new Date(r.t).toLocaleString()];
       RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(r.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(r, R); row.push(st.done ? st.sum + (st.done < st.total ? ' (incomplete)' : '') : '', (r.cm && r.cm[R.id]) || ''); });
+      row.push('');
       lines.push(row.map(csvCell).join(','));
     });
+    const fin = finalFor(ch.id, s.id);
+    if (fin && open) {
+      const row = [ch.title, s.name, 'FINAL (consensus)', new Date(fin.t).toLocaleString()];
+      RUBRICS.forEach(R => { R.criteria.forEach(c => row.push(fin.sc[R.id + '.' + c.id] ?? '')); const st = rubStats(fin, R); row.push(st.done ? st.sum + (st.done < st.total ? ' (incomplete)' : '') : '', ''); });
+      row.push(((fin.cm && fin.cm.note) || '') + ' [set by ' + fin.g + ']');
+      lines.push(row.map(csvCell).join(','));
+    }
   }));
   download('﻿' + lines.join('\r\n'), 'scores-' + new Date().toISOString().slice(0,10) + '.csv', 'text/csv');
 }
 async function exportMyScores(){
   flushPersist();
-  const mine = Object.entries(scoreRecs).concat(Object.entries(videoRecs)).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase());
+  const mine = Object.entries(scoreRecs).concat(Object.entries(videoRecs), Object.entries(finalRecs)).filter(([id, r]) => r.g.toLowerCase() === me().toLowerCase());
   if (!mine.length) { modal('<h3>No scores yet</h3><p>You have not scored or added any videos yet.</p>', () => {}, 'OK', {noCancel:true}); return; }
   const recs = {}; for (const [id, r] of mine) recs[id] = await encryptRec(r);
   download(JSON.stringify({format:'svp-scores-v1', from: me(), recs}), 'scores-' + me() + '-' + new Date().toISOString().slice(0,10) + '.json', 'application/json');
@@ -1116,7 +1223,7 @@ function removeUser(name){
 }
 async function reencryptScores(){
   const ls = {}, up = [];
-  for (const [id, r] of Object.entries(scoreRecs).concat(Object.entries(videoRecs))) { const e = await encryptRec(r); ls[id] = Object.assign({}, e, {synced:false}); up.push(Object.assign({id}, e)); }
+  for (const [id, r] of Object.entries(scoreRecs).concat(Object.entries(videoRecs), Object.entries(finalRecs))) { const e = await encryptRec(r); ls[id] = Object.assign({}, e, {synced:false}); up.push(Object.assign({id}, e)); }
   lsScoresSet(ls);
   if (cloudOn() && up.length) { try { await cloud('put', {recs: up, force: true}); Object.values(ls).forEach(e => e.synced = true); lsScoresSet(ls); } catch(e) { setSync('err', e.message); } }
 }
@@ -1179,6 +1286,7 @@ async function exportData(){
     Object.entries(r.cm || {}).forEach(([k, v]) => { if (v && RUBRICS.some(R => R.id === k)) cm[k] = v; });
     if (Object.keys(sc).length || Object.keys(cm).length) data.scores[id] = Object.assign({}, r, {sc, cm});
   });
+  Object.entries(finalRecs).forEach(([id, r]) => { if (Object.keys(r.sc || {}).length || (r.cm && r.cm.note)) data.scores[id] = r; });
   await save();
   const out = Object.assign({}, vault); delete out.base;
   const txt = '// Encrypted site data. Safe to upload: it can only be read after signing in.\nwindow.SITE_DATA = ' + JSON.stringify(out) + ';\n';
